@@ -47,7 +47,9 @@ targets:
   VisioEffectCamera:
     type: system-extension
     platform: macOS
-    sources: [CameraExtension]
+    sources:
+      - CameraExtension
+      - App/Resources/Fonts/BagelFatOne-Regular.ttf   # the title font of the "off air" card
     info:
       path: CameraExtension/Info.plist
       properties:
