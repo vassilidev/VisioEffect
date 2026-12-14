@@ -535,6 +535,7 @@ body.sucking{overflow:clip}
 .nocursor,.nocursor *{cursor:none!important}
 .dodge{visibility:hidden}
 body.freeze *,body.freeze *::before,body.freeze *::after{animation-play-state:paused!important;transition:none!important}
+body.freeze .toast{animation-play-state:running!important}
 body.freeze #page{filter:saturate(.3) contrast(1.08)}
 
 /* global overlays */
@@ -1857,6 +1858,7 @@ const OUT = {
     pAnim.pause(); hold = true; me.classList.add('stuck', 'recon', 'mutedp', 'muted');
     await wait(850);
     hold = false; me.classList.remove('stuck'); setBug(true, 22, .9, 8); run();
+    pAnim.cancel();   // paused, it would stay applied for good
     pAnim = person.animate(jitter(18), { duration: 480, fill: 'forwards' });
     await wait(460);
     setBug(false);
@@ -1866,7 +1868,7 @@ const OUT = {
     await wait(420);
     off.cancel();
     screen.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: .15, offset: .5 }, { opacity: 1 }], { duration: 480, easing: 'steps(3,end)' });
-    setTimeout(() => { me.classList.remove('recon', 'mutedp'); me.classList.toggle('muted', micOff); }, 1200);
+    later(() => { me.classList.remove('recon', 'mutedp'); me.classList.toggle('muted', micOff); }, 1200);
   },
   async spiral() {
     vortex(2000);
@@ -2039,7 +2041,7 @@ $('#g-freeze').addEventListener('click', async e => {
     later(() => say(sandrine, 'Chez moi aussi, il est figé.'), 3000);
   } else if (mode === 'frozen') {
     screen.getAnimations().forEach(a => a.cancel());
-    me.classList.remove('stuck'); hold = false; fctx.clearRect(0, 0, W, H);
+    me.classList.remove('stuck'); hold = false; fctx.clearRect(0, 0, W, H); run();
     mode = 'here'; b.setAttribute('aria-pressed', 'false'); hush();
     later(() => say(gerard, 'Ah, ça repart.'), 300);
   } else nudge();
