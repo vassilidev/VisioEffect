@@ -722,7 +722,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
       <a href="#demo">Démo</a>
       <a href="#installer">Installer</a>
       <a href="test.html">Tester ma caméra</a>
-      <a class="js-repo" href="https://github.com/ton-compte/VisioEffect">GitHub</a>
+      <a class="js-repo" href="https://github.com/vassilidev/VisioEffect">GitHub</a>
     </nav>
   </header>
 
@@ -1115,7 +1115,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
             <div class="stage stage--code" aria-hidden="true"><span class="mono">App/Effects/TonEffet.swift<br>Effect.all += [TonEffet()]</span></div>
             <div>
               <h3 class="h3">Ton effet ici</h3>
-              <p>Un fichier Swift dans <code class="chip">App/Effects/</code>, une ligne dans <code class="chip">Effect.all</code>, et tu relances <code class="chip">./install.sh</code>. <a class="js-readme" href="https://github.com/ton-compte/VisioEffect#créer-un-effet">Comment faire, dans le README</a>.</p>
+              <p>Un fichier Swift dans <code class="chip">App/Effects/</code>, une ligne dans <code class="chip">Effect.all</code>, et tu relances <code class="chip">./install.sh</code>. <a class="js-readme" href="https://github.com/vassilidev/VisioEffect#créer-un-effet">Comment faire, dans le README</a>.</p>
             </div>
           </li>
         </ul>
@@ -1136,7 +1136,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
           </details>
           <details class="qa">
             <summary>Je peux lancer un effet sans faire le geste ?</summary>
-            <p>Oui : clique sur l'icône VisioEffect en haut de l'écran, puis « Lancer maintenant, sans geste ». Un clic, et l'effet part.</p>
+            <p>Oui : pendant ta visio, clique sur l'icône VisioEffect en haut de l'écran, puis « Lancer maintenant, sans geste ». Un clic, et l'effet part.</p>
           </details>
           <details class="qa">
             <summary>Ma webcam reste allumée tout le temps ?</summary>
@@ -1180,7 +1180,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
     <div class="foot__row">
       <div class="foot__words" id="words">
         <p class="hint">Psst : tape <kbd>pouf</kbd> au clavier.</p>
-        <p class="foot__line">Fait pour les réunions qui auraient pu être un mail. Gratuit, et le code est sur <a class="js-repo" href="https://github.com/ton-compte/VisioEffect">GitHub</a>.</p>
+        <p class="foot__line">Fait pour les réunions qui auraient pu être un mail. Gratuit, et le code est sur <a class="js-repo" href="https://github.com/vassilidev/VisioEffect">GitHub</a>.</p>
       </div>
       <button class="hole" id="hole" type="button" aria-label="Un petit trou noir. Ne pas cliquer, il avale la page."><i></i><b aria-hidden="true"><span class="only-hover">ne pas survoler</span><span class="only-touch">ne pas toucher</span></b></button>
     </div>
@@ -1209,7 +1209,7 @@ const fr = s => s.replace(/ ([?!:;»%])/g, ' $1').replace(/« /g, '« ');
 const host = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
 const onGh = host.endsWith('github.io');
 const repoName = onGh && seg && !seg.includes('.') ? seg : 'VisioEffect';
-const repo = onGh ? `https://github.com/${host.split('.')[0]}/${repoName}` : 'https://github.com/ton-compte/VisioEffect';
+const repo = onGh ? `https://github.com/${host.split('.')[0]}/${repoName}` : 'https://github.com/vassilidev/VisioEffect';
 $$('.js-repo').forEach(a => a.href = repo);
 $$('.js-readme').forEach(a => a.href = repo + '#créer-un-effet');
 if (onGh) $$('.js-dmg').forEach(a => a.href = repo + '/releases/latest/download/VisioEffect.dmg');

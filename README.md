@@ -42,9 +42,12 @@ Dans ta visio, choisis la caméra **VisioEffect**, puis fais un geste.
 |  | à choisir | **Aspiré en spirale** | Tu es aspiré dans un trou noir |
 |  | à choisir | **Disparition surprise** | Un de ces styles, au hasard |
 | <img src="docs/gestures/fist.svg" width="72" alt=""> | Poing levé | **Aura d'énergie** | Une aura dorée crépite autour de toi tant que tu tiens le geste |
+| <img src="docs/gestures/prayer.svg" width="72" alt=""> | Mains jointes devant la poitrine | **Mille bras** | Un soleil doré se lève derrière ta tête et tes bras se multiplient en éventail |
 | <img src="docs/gestures/gun.svg" width="72" alt=""> | Pistolet avec les doigts | **Pan !** | Éclair, « PAN ! » et fumée au bout du doigt |
 | <img src="docs/gestures/palm.svg" width="72" alt=""> | Paume vers la caméra | **Faux freeze** | Ton image se fige comme une visio qui rame |
 | <img src="docs/gestures/headInHand.svg" width="72" alt=""> | Main sur le front, tête lourde | **Pilote automatique** | Un enregistrement de toi en train d'écouter tourne à ta place, sans coupure visible |
+| <img src="docs/gestures/swipe.svg" width="72" alt=""> | Balayage rapide de la main | **Flip** | Ton image passe en miroir ; refais-le pour la remettre |
+| <img src="docs/gestures/roll.svg" width="72" alt=""> | Moulinet des deux poings | **Tête en bas** | Ton image se retourne la tête en bas ; refais-le pour la remettre |
 
 - Pour revenir après une disparition, refais n'importe quel geste de disparition.
 - Pour le pilote automatique, enregistre-toi avant l'appel avec le bouton « M'enregistrer » : regarde l'écran, hoche la tête, gratte-toi le nez, mais ne parle pas. Refais le geste pour reprendre la main.
