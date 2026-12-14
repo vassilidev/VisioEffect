@@ -38,8 +38,10 @@ enum Gesture: String, CaseIterable, Identifiable {
     var hands: Int { [.twoPalms, .prayer, .roll].contains(self) ? 2 : 1 }
 
     /// The built-in rule, or the user's own way of doing it if they calibrated their gestures.
+    /// A pose is held still: while the hands fly around (a roll, a swipe) none counts.
     func detect(_ ctx: FrameContext) -> CGPoint? {
-        rule(ctx) ?? GestureMemory.shared.match(self, ctx)
+        if !moves, Motion.shared.restless(ctx) { return nil }
+        return rule(ctx) ?? GestureMemory.shared.match(self, ctx)
     }
 
     private func rule(_ ctx: FrameContext) -> CGPoint? {
@@ -190,18 +192,27 @@ enum Gestures {
         return CGPoint(x: (knuckles[0].x + knuckles[1].x) / 2, y: (knuckles[0].y + knuckles[1].y) / 2)
     }
 
-    /// Palms pressed together, fingers up, in front of the chest: both hands close together, below the mouth,
-    /// in line with the face.
+    /// Palms pressed together in front of the chest, fingers up, under the chin. The wrists are usually out of the frame
+    /// and the joined hands hide each other, so Vision sees bits of fingers: the rule only trusts fingertips, at least four,
+    /// from one hand or both, bunched in a narrow column under the mouth, none folded below its middle joint.
     static func prayer(_ ctx: FrameContext) -> CGPoint? {
-        let hands = free(ctx)
-        guard hands.count == 2, let a = palmCenter(hands[0]), let b = palmCenter(hands[1]),
-              let palm = hands.compactMap(palmLength).max(), distance(a, b) < 0.9 * palm else { return nil }
-        for hand in hands {
-            guard let wrist = wrist(hand), let tip = hand[.middleTip] ?? hand[.indexTip], tip.y > wrist.y + 0.5 * palm else { return nil }
+        guard let face = ctx.face else { return nil }
+        let e = face.eyeDistance
+        let fingers: [(VNHumanHandPoseObservation.JointName, VNHumanHandPoseObservation.JointName)] =
+            [(.indexTip, .indexPIP), (.middleTip, .middlePIP), (.ringTip, .ringPIP), (.littleTip, .littlePIP)]
+        var tips: [CGPoint] = []
+        for hand in ctx.hands {
+            for (tip, pip) in fingers {
+                guard let t = hand[tip] else { continue }
+                if let p = hand[pip], t.y < p.y { return nil }   // a folded finger: a fist under the chin, a finger on the lips
+                tips.append(t)
+            }
+            if let thumb = hand[.thumbTip] { tips.append(thumb) }
         }
-        let center = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
-        if let face = ctx.face, center.y > face.mouth.y || abs(center.x - face.eyes.x) > 2 * face.eyeDistance { return nil }
-        return center
+        tips = tips.filter { abs($0.x - face.mouth.x) < 0.9 * e && $0.y < face.mouth.y + 0.2 * e && $0.y > face.mouth.y - 3 * e }
+        guard tips.count >= 4, let left = tips.map(\.x).min(), let right = tips.map(\.x).max(), right - left < 1.1 * e,
+              let top = tips.map(\.y).max() else { return nil }
+        return CGPoint(x: (left + right) / 2, y: top)
     }
 
     /// How far the mouth is from the straight index (its last two joints), in pixels.
@@ -269,7 +280,7 @@ final class Motion {
     static var shared = Motion()
     /// -1 or 1: which way the last swipe went.
     private(set) var lastSwipe: CGFloat = 1
-    private var samples: [(t: Double, hands: [(center: CGPoint, open: Bool, size: CGFloat)])] = []
+    private var samples: [(t: Double, hands: [(center: CGPoint, open: Bool, size: CGFloat, joints: Int)])] = []
 
     func add(_ hands: [Hand], at t: Double) {
         samples.removeAll { t - $0.t > 1.6 }
@@ -278,7 +289,7 @@ final class Motion {
             guard !points.isEmpty else { return nil }
             let center = CGPoint(x: points.map(\.x).reduce(0, +) / CGFloat(points.count), y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
             let open = (Gestures.fingers(hand)?.filter { $0 == true }.count ?? 0) >= 3
-            return (center, open, Gestures.palmLength(hand) ?? 0)
+            return (center, open, Gestures.palmLength(hand) ?? 0, points.count)
         }))
     }
 
@@ -307,21 +318,44 @@ final class Motion {
     }
 
     /// Two fists close together rolling around each other: the left one goes over the right one, then under,
-    /// at least three times in a second and a half.
+    /// within a second and a half. Only well-seen hands count: the middle of a few stray joints jumps around.
     func roll(_ ctx: FrameContext) -> CGPoint? {
+        let (swaps, middle) = rolling(ctx)
+        return swaps >= 2 ? middle : nil
+    }
+
+    /// How many times the fists swapped places lately, and where they are.
+    private func rolling(_ ctx: FrameContext) -> (Int, CGPoint?) {
         var side = 0, swaps = 0
         var middle: CGPoint?
-        for sample in samples where sample.hands.count == 2 {
-            let pair = sample.hands.sorted { $0.center.x < $1.center.x }
+        for sample in samples {
+            let pair = sample.hands.filter { $0.joints >= 6 }.sorted { $0.center.x < $1.center.x }
+            guard pair.count == 2 else { continue }
             let (a, b) = (pair[0], pair[1])
             let size = max(a.size, b.size, ctx.size.height * 0.05)
             guard !a.open, !b.open, b.center.x - a.center.x < 3 * size else { continue }
-            let dy = a.center.y - b.center.y
-            let now = dy > 0.3 * size ? 1 : dy < -0.3 * size ? -1 : side
+            let dy = a.center.y - b.center.y, apart = max(0.3 * size, ctx.size.height * 0.06)
+            let now = dy > apart ? 1 : dy < -apart ? -1 : side
             if now != side, side != 0 { swaps += 1 }
             side = now
             middle = CGPoint(x: (a.center.x + b.center.x) / 2, y: (a.center.y + b.center.y) / 2)
         }
-        return swaps >= 3 ? middle : nil
+        return (swaps, middle)
+    }
+
+    /// A roll has begun, or the hands moved more than a frame height per second, on the median, over the last 0.4 s.
+    func restless(_ ctx: FrameContext) -> Bool {
+        if rolling(ctx).0 >= 1 { return true }
+        let recent = samples.filter { ctx.t - $0.t < 0.4 }
+        var speeds: [CGFloat] = []
+        for (a, b) in zip(recent, recent.dropFirst()) where b.t > a.t {
+            let before = a.hands.filter { $0.joints >= 6 }.map(\.center)
+            for hand in b.hands where hand.joints >= 6 {
+                guard let d = before.map({ Gestures.distance($0, hand.center) }).min() else { continue }
+                speeds.append(d / CGFloat(b.t - a.t))
+            }
+        }
+        guard speeds.count >= 3 else { return false }
+        return speeds.sorted()[speeds.count / 2] > ctx.size.height
     }
 }
