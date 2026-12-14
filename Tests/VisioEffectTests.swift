@@ -97,6 +97,17 @@ final class GestureTests: XCTestCase {
         XCTAssertEqual(still, [], "two fists held still are not a roll")
     }
 
+    /// Joined hands as Vision sees them under the chin: wrists out of the frame, a few fingertips per hand.
+    func testJoinedHandsUnderTheChin() {
+        let left = Hand(joints: [.indexTip: CGPoint(x: 632, y: 300), .middleTip: CGPoint(x: 636, y: 318), .littleTip: CGPoint(x: 620, y: 262),
+                                 .littlePIP: CGPoint(x: 612, y: 200)])
+        let right = Hand(joints: [.middleTip: CGPoint(x: 646, y: 316), .thumbTip: CGPoint(x: 650, y: 290)])
+        XCTAssertEqual(recognized([left, right]), [.prayer])
+        XCTAssertEqual(recognized([left, right], faceSeen: false), [], "under the chin means a face to be under")
+        let low = Hand(joints: left.joints.mapValues { CGPoint(x: $0.x, y: $0.y - 260) })
+        XCTAssertEqual(recognized([low, Hand(joints: right.joints.mapValues { CGPoint(x: $0.x, y: $0.y - 260) })]), [], "hands down at the belly")
+    }
+
     func testEachPoseIsExactlyOneGesture() {
         let forehead = Gestures.forehead(face).center
         let all = Set(["index", "middle", "ring", "little"])
