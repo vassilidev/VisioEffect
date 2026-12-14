@@ -1,9 +1,10 @@
 #!/bin/bash
 # Builds VisioEffect, installs it in /Applications and opens it.
 # `./install.sh test` runs the tests instead.
-# `./install.sh dmg` builds the release: signed with Developer ID, notarized by Apple, in build/release/
-# (VisioEffect.dmg for people, VisioEffect.zip for the app's auto-update). With ASC_KEY_PATH, ASC_KEY_ID and
-# ASC_ISSUER_ID (an App Store Connect API key, as in CI) it needs no Apple account in Xcode.
+# `./install.sh dmg` builds the release with the Apple account of Xcode: signed with Developer ID, notarized,
+# in build/release/ (VisioEffect.dmg for people, VisioEffect.zip for the app's auto-update).
+# `./install.sh signed-dmg` (CI) signs with the Developer ID of the keychain and Signing/VisioEffect.provisionprofile,
+# no Apple account needed, and makes a signed VisioEffect.dmg: the release workflow notarizes it.
 set -e
 cd "$(dirname "$0")"
 
@@ -60,55 +61,85 @@ if [ "$1" = test ]; then
   exec $BUILD test
 fi
 
+OUT=build/release
+NAME=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
+
+# The .dmg: the app and a link to Applications.
+make_dmg() {
+  mkdir "$OUT/dmg" && ditto "$1" "$OUT/dmg/VisioEffect.app" && ln -s /Applications "$OUT/dmg/Applications"
+  run hdiutil create -volname VisioEffect -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$OUT/VisioEffect.dmg" ||
+    fail "Impossible de créer le DMG."
+  rm -rf "$OUT/dmg"
+}
+
 if [ "$1" = dmg ]; then
-  OUT=build/release
-  NAME=${VISIO_VERSION:-$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)}
-  AUTH=()
-  [ -n "$ASC_KEY_PATH" ] && AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
   rm -rf "$OUT" && mkdir -p "$OUT"
   : > "$LOG"
-
   step 3 "Archive $NAME"
-  run $BUILD -configuration Release MARKETING_VERSION="$NAME" "${AUTH[@]}" -archivePath "$OUT/VisioEffect.xcarchive" archive ||
+  run $BUILD -configuration Release -archivePath "$OUT/VisioEffect.xcarchive" archive ||
     fail "L'archive a échoué." "$(grep -m3 'error:' "$LOG" | sed 's/^.*error: //')"
   ok
 
-  # Without an API key, Xcode's own account uploads the app to Apple's notary service.
-  DESTINATION=$([ -n "$ASC_KEY_PATH" ] && echo export || echo upload)
+  # Xcode's account signs with the Developer ID it keeps in the cloud, and uploads the app to Apple's notary service.
   /usr/libexec/PlistBuddy -c "Add method string developer-id" -c "Add signingStyle string automatic" -c "Add teamID string $TEAM" \
-    -c "Add destination string $DESTINATION" "$OUT/export.plist" >/dev/null
+    -c "Add destination string upload" "$OUT/export.plist" >/dev/null
   step 4 "Signature Developer ID"
   run xcodebuild -exportArchive -archivePath "$OUT/VisioEffect.xcarchive" -exportPath "$OUT/export" -exportOptionsPlist "$OUT/export.plist" \
-    -allowProvisioningUpdates "${AUTH[@]}" ||
+    -allowProvisioningUpdates ||
     fail "La signature Developer ID a échoué." "$(grep -m3 'error:' "$LOG" | sed 's/^.*error: //')"
   ok
 
   step 5 "Notarisation par Apple"
-  if [ -n "$ASC_KEY_PATH" ]; then
-    ditto -c -k --keepParent "$OUT/export/VisioEffect.app" "$OUT/notarize.zip"
-    run xcrun notarytool submit "$OUT/notarize.zip" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait &&
-      run xcrun stapler staple "$OUT/export/VisioEffect.app" ||
-      fail "Apple a refusé l'app." "Le détail est dans $LOG (xcrun notarytool log <id> pour la raison)."
-    APP="$OUT/export/VisioEffect.app"
-  else
-    for _ in $(seq 120); do   # usually a few minutes
-      xcodebuild -exportNotarizedApp -archivePath "$OUT/VisioEffect.xcarchive" -exportPath "$OUT/notarized" >>"$LOG" 2>&1 && break
-      sleep 15
-    done
-    [ -d "$OUT/notarized/VisioEffect.app" ] || fail "La notarisation n'a pas abouti." "Le détail est dans $LOG"
-    APP="$OUT/notarized/VisioEffect.app"
-  fi
+  for _ in $(seq 120); do   # usually a few minutes
+    xcodebuild -exportNotarizedApp -archivePath "$OUT/VisioEffect.xcarchive" -exportPath "$OUT/notarized" >>"$LOG" 2>&1 && break
+    sleep 15
+  done
+  APP="$OUT/notarized/VisioEffect.app"
+  [ -d "$APP" ] || fail "La notarisation n'a pas abouti." "Le détail est dans $LOG"
   xcrun stapler validate "$APP" >>"$LOG" 2>&1 && spctl -a -t exec "$APP" >>"$LOG" 2>&1 ||
     fail "L'app notarisée ne passe pas Gatekeeper." "Le détail est dans $LOG"
   ok
 
   step 6 "DMG et archive de mise à jour"
   ditto -c -k --keepParent "$APP" "$OUT/VisioEffect.zip"
-  mkdir "$OUT/dmg" && ditto "$APP" "$OUT/dmg/VisioEffect.app" && ln -s /Applications "$OUT/dmg/Applications"
-  run hdiutil create -volname VisioEffect -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$OUT/VisioEffect.dmg" ||
-    fail "Impossible de créer le DMG."
-  rm -rf "$OUT/dmg" "$OUT/notarize.zip"
+  make_dmg "$APP"
   ok "$OUT/VisioEffect.dmg"
+  exit 0
+fi
+
+if [ "$1" = signed-dmg ]; then
+  IDENTITY=${VISIO_IDENTITY:-Developer ID Application}
+  rm -rf "$OUT" && mkdir -p "$OUT"
+  : > "$LOG"
+  step 3 "Construction $NAME"
+  run xcodebuild -project VisioEffect.xcodeproj -scheme VisioEffect -derivedDataPath build -configuration Release CODE_SIGNING_ALLOWED=NO TeamIdentifierPrefix="$TEAM." build ||
+    fail "La construction a échoué." "$(grep -m3 'error:' "$LOG" | sed 's/^.*error: //')"
+  ok
+
+  # Signed as Xcode signs it: the camera first, then the app with its profile; hardened runtime and secure timestamp for Apple.
+  step 4 "Signature $IDENTITY"
+  APP=build/Build/Products/Release/VisioEffect.app
+  CAMERA="$APP/Contents/Library/SystemExtensions/$ID.camera.systemextension"
+  /usr/libexec/PlistBuddy -c "Add com.apple.security.app-sandbox bool true" -c "Add com.apple.security.application-groups array" \
+    -c "Add com.apple.security.application-groups:0 string $TEAM.$ID" "$OUT/camera.entitlements" >/dev/null
+  /usr/libexec/PlistBuddy -c "Add com.apple.application-identifier string $TEAM.$ID" -c "Add com.apple.developer.team-identifier string $TEAM" \
+    -c "Add com.apple.developer.system-extension.install bool true" -c "Add com.apple.security.device.camera bool true" "$OUT/app.entitlements" >/dev/null
+  cp Signing/VisioEffect.provisionprofile "$APP/Contents/embedded.provisionprofile"
+  run codesign -f -s "$IDENTITY" -o runtime --timestamp --entitlements "$OUT/camera.entitlements" "$CAMERA" &&
+    run codesign -f -s "$IDENTITY" -o runtime --timestamp --entitlements "$OUT/app.entitlements" "$APP" &&
+    run codesign --verify --deep --strict "$APP" ||
+    fail "La signature a échoué." "Le détail est dans $LOG"
+  # Without its certificate in the profile, macOS would kill the app at launch, whatever Apple's notarization says.
+  codesign -d --extract-certificates="$OUT/cert" "$APP" 2>/dev/null &&
+    security cms -D -i Signing/VisioEffect.provisionprofile | tr -d ' \t\n' | grep -q "$(base64 -i "$OUT/cert0")" ||
+    fail "Ce certificat n'est pas dans Signing/VisioEffect.provisionprofile." \
+      "Refais le profil : ./install.sh dmg, puis copie Contents/embedded.provisionprofile de build/release/notarized/VisioEffect.app"
+  ok
+
+  step 5 "DMG signé"
+  make_dmg "$APP"
+  run codesign -s "$IDENTITY" --timestamp "$OUT/VisioEffect.dmg" || fail "Impossible de signer le DMG."
+  ok "$OUT/VisioEffect.dmg, à notariser"
   exit 0
 fi
 

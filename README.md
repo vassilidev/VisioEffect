@@ -100,29 +100,31 @@ App/              l'app : capture, suivi des mains et du visage, décor, effets,
 CameraExtension/  la caméra virtuelle « VisioEffect »
 Tests/            tests unitaires
 docs/             le site (GitHub Pages)
+Signing/          le profil Developer ID, pour signer en CI
 .github/          CI : tests à chaque push, release à chaque tag
 project.yml       le projet Xcode, généré par XcodeGen
 ```
 
 ## Publier une version
 
-La CI lance les tests à chaque push et à chaque pull request. Pour publier, pousse un tag :
+La CI lance les tests à chaque push et à chaque pull request. Pour publier, monte `MARKETING_VERSION` dans `project.yml`, puis pousse le tag de cette version :
 
 ```sh
 git tag v1.1.0 && git push origin v1.1.0
 ```
 
-La CI compile, signe avec Developer ID, fait notariser par Apple et publie la release GitHub : `VisioEffect.dmg` pour les gens, `VisioEffect.zip` pour la mise à jour automatique. Les apps déjà installées la trouvent d'elles-mêmes.
+La CI compile, signe avec le Developer ID et envoie l'app à Apple. Apple notarise en quelques minutes, parfois en quelques heures : la release est publiée dès qu'Apple l'accepte. Au-delà de 30 minutes, elle attend en brouillon, et le workflow `Notarized` (toutes les 30 minutes) la publie plus tard. Elle contient `VisioEffect.dmg` pour les gens et `VisioEffect.zip` pour la mise à jour automatique : les apps déjà installées la trouvent d'elles-mêmes.
 
-Il faut une fois ces secrets dans le dépôt (Settings → Secrets and variables → Actions) :
+Il faut une fois ces secrets dans le dépôt (Settings → Secrets and variables → Actions), les mêmes que pour tes autres apps :
 
 | Secret | Quoi |
 | --- | --- |
-| `APPLE_DEVELOPMENT_P12` | ton certificat Apple Development avec sa clé, exporté depuis Trousseau d'accès en .p12, puis `base64 -i cert.p12 \| pbcopy` |
-| `APPLE_DEVELOPMENT_P12_PASSWORD` | le mot de passe choisi à l'export |
-| `ASC_KEY` | le contenu du fichier `AuthKey_XXXX.p8` d'une clé API App Store Connect (Utilisateurs et accès → Intégrations, accès Admin) |
-| `ASC_KEY_ID` | l'identifiant de cette clé |
-| `ASC_ISSUER_ID` | l'Issuer ID affiché au-dessus de la liste des clés |
+| `DEVELOPER_ID_P12` | le certificat « Developer ID Application » avec sa clé, exporté en .p12, puis `base64 -i cert.p12 \| pbcopy` |
+| `DEVELOPER_ID_P12_PASSWORD` | le mot de passe choisi à l'export |
+| `NOTARY_APPLE_ID` | l'adresse de ton compte Apple Developer |
+| `NOTARY_PASSWORD` | un mot de passe pour app, créé sur account.apple.com |
+
+Le certificat doit figurer dans `Signing/VisioEffect.provisionprofile`, sans quoi macOS refuserait de lancer l'app : la CI le vérifie. Pour refaire ce profil, lance `./install.sh dmg`, puis copie le `Contents/embedded.provisionprofile` de l'app produite.
 
 Sans CI, depuis un Mac où ton compte Apple Developer est dans Xcode :
 
@@ -130,8 +132,6 @@ Sans CI, depuis un Mac où ton compte Apple Developer est dans Xcode :
 ./install.sh dmg     # build/release/VisioEffect.dmg et VisioEffect.zip, notarisés
 gh release create v1.1.0 build/release/VisioEffect.dmg build/release/VisioEffect.zip
 ```
-
-La version vient du tag (ou de `MARKETING_VERSION` dans `project.yml` en local).
 
 ## Désinstaller
 

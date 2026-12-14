@@ -427,22 +427,23 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 @keyframes pan{0%,8%{opacity:0;scale:0}14%{opacity:1;scale:1.25}40%{opacity:1;scale:1;translate:0 -6px}56%,100%{opacity:0;translate:0 -14px}}
 
 /* install */
-.term{
-  min-width:0;background:var(--ink);color:var(--yellow);border:3px solid var(--ink);border-radius:18px;
+.win{
+  min-width:0;background:var(--paper);border:3px solid var(--ink);border-radius:18px;
   box-shadow:7px 7px 0 var(--blue);rotate:.8deg;overflow:hidden;
 }
-.term__bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#11118A;color:#C9C9FF;font-size:15px;font-weight:600}
-.term__bar i{width:13px;height:13px;border-radius:50%;background:var(--red)}
-.term__bar i:nth-child(2){background:var(--yellow)}
-.term__bar i:nth-child(3){background:var(--green);margin-right:8px}
-.term__body{display:flex;align-items:center;gap:18px;padding:22px 20px 24px;flex-wrap:wrap}
-.term__cmd{flex:1 1 300px;margin:0;font:600 17px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
-.term__cmd span{display:block;padding-left:2ch}
-.term__cmd span:first-child{padding-left:0}
-.term__cmd span:first-child::before{content:"$ ";color:var(--aura)}
-.copy{flex:none;padding:12px 22px;font-size:17px;box-shadow:4px 4px 0 #050530;border-color:#050530}
-.copy:hover{box-shadow:6px 6px 0 #050530}
-.term :focus-visible{outline-color:var(--yellow)}
+.win__bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#11118A;color:#C9C9FF;font-size:15px;font-weight:600}
+.win__bar i{width:13px;height:13px;border-radius:50%;background:var(--red)}
+.win__bar i:nth-child(2){background:var(--yellow)}
+.win__bar i:nth-child(3){background:var(--green);margin-right:8px}
+.win__body{
+  display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.5vw,26px);padding:clamp(24px,4vw,40px) 16px;
+  background:radial-gradient(circle,rgba(26,26,184,.12) 1.5px,transparent 2px) 0 0/18px 18px;
+}
+.win__item{display:grid;justify-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--ink)}
+.win__item img,.win__item svg{width:clamp(64px,10vw,96px);height:auto}
+.win__arrow{flex:none;width:clamp(64px,12vw,124px);color:var(--blue)}
+.win__app img{animation:glide 2.8s var(--pop) infinite}
+@keyframes glide{0%,50%,100%{translate:0;rotate:0deg}22%{translate:12px -8px;rotate:6deg}}
 .step .req{margin-top:12px;font-size:16px;font-weight:600}
 .step .dl{margin-top:18px;background:var(--paper)}
 .toggle{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;font-weight:800;font-size:16px;rotate:-2deg}
@@ -638,7 +639,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
   .ticker__track,.ch,.badge__spin,.badge__spin svg,.rec::before,.peace.hint::after,.cat span,.blink,.hand .hand-badge{animation:none!important}
   .fx-card .stage *{animation:none!important}
   .sticker{rotate:var(--tilt)}
-  .hole i,.steam,.st-pola:hover .chair,.person *,.autocap,.netw i,.netbar__spin{animation:none!important}
+  .hole i,.steam,.st-pola:hover .chair,.person *,.autocap,.netw i,.netbar__spin,.win__app img{animation:none!important}
   .toast,.toast.out{animation-duration:.01s}
 }
 </style>
@@ -946,11 +947,12 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
               <p class="req">Il te faut macOS 14 ou plus récent. C'est tout.</p>
               <a class="btn dl js-dmg" href="https://github.com/vassilidev/VisioEffect/releases/latest/download/VisioEffect.dmg">Télécharger le DMG</a>
             </div>
-            <div class="term">
-              <div class="term__bar" aria-hidden="true"><i></i><i></i><i></i>Ou compile-la toi-même (Xcode et compte Apple Developer)</div>
-              <div class="term__body">
-                <pre class="term__cmd" id="cmd"><span>git clone https://github.com/ton-compte/VisioEffect.git &amp;&amp; </span><span>cd VisioEffect &amp;&amp; </span><span>./install.sh</span></pre>
-                <button class="btn btn--yellow copy" id="copy" type="button" aria-live="polite">Copier</button>
+            <div class="win" aria-hidden="true">
+              <div class="win__bar"><i></i><i></i><i></i>VisioEffect</div>
+              <div class="win__body">
+                <span class="win__item win__app"><img src="icon.png" alt="" width="96" height="96">VisioEffect</span>
+                <svg class="win__arrow" viewBox="0 0 120 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34C34 6 78 4 106 28" stroke-dasharray="1 11"/><path d="M92 26l15 3 1-15"/></svg>
+                <span class="win__item"><svg viewBox="0 0 96 80" width="96" height="80"><path d="M6 14a6 6 0 0 1 6-6h22l8 8h42a6 6 0 0 1 6 6v46a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" fill="#6EC7FF" stroke="#1A1AB8" stroke-width="4"/><path d="M6 26h84" stroke="#1A1AB8" stroke-width="4"/><path d="M38 64l10-26 10 26M42 55h12" fill="none" stroke="#1A1AB8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Applications</span>
               </div>
             </div>
           </li>
@@ -1169,15 +1171,14 @@ const repo = onGh ? `https://github.com/${host.split('.')[0]}/${repoName}` : 'ht
 $$('.js-repo').forEach(a => a.href = repo);
 $$('.js-readme').forEach(a => a.href = repo + '#créer-un-effet');
 if (onGh) $$('.js-dmg').forEach(a => a.href = repo + '/releases/latest/download/VisioEffect.dmg');
-{ const c = $('#cmd').children; c[0].textContent = `git clone ${repo}.git && `; c[1].textContent = `cd ${repoName} && `; }
 
 /* marquees */
 $$('.ticker__track').forEach(t => { const c = t.firstElementChild.cloneNode(true); c.setAttribute('aria-hidden', 'true'); t.append(c); });
 
 /* toasts */
 const toasts = $('#toasts');
-// overlays step aside while the CTA or the install command sits under them
-const keep = [...$$('.cta, .term')], overlays = [toasts, $('#netbar')];
+// overlays step aside while a download button sits under them
+const keep = [...$$('.cta, .dl')], overlays = [toasts, $('#netbar')];
 function dodge() {
   for (const f of overlays) {
     const r = f.getBoundingClientRect();
@@ -1324,7 +1325,7 @@ if (fine && !reduce) {
     if (e.pointerType !== 'mouse') return;
     cur.hist.push([e.timeStamp, e.clientX, e.clientY]); cur.b = e.buttons;
     if (cur.hist.length > 40) cur.hist.shift();
-    if (e.timeStamp - lt < 16 || e.target.closest?.('.cta, .term')) return;
+    if (e.timeStamp - lt < 16 || e.target.closest?.('.cta, .dl')) return;
     const n = Math.min(4, Math.floor(Math.hypot(e.clientX - lx, e.clientY - ly) / 26));
     lt = e.timeStamp; lx = e.clientX; ly = e.clientY;
     if (!n && Math.random() < .5) return;
@@ -1333,7 +1334,7 @@ if (fine && !reduce) {
   }, { passive: true });
   const lagNext = () => setTimeout(() => {
     const at = cur.hist[cur.hist.length - 1];
-    if (at && performance.now() - at[0] < 1500 && !cur.b && !document.hidden && !document.elementFromPoint(at[1], at[2])?.closest('.cta, .term')) {
+    if (at && performance.now() - at[0] < 1500 && !cur.b && !document.hidden && !document.elementFromPoint(at[1], at[2])?.closest('.cta, .dl')) {
       cur.until = performance.now() + 700; tstart();
       document.documentElement.classList.add('nocursor');
       setTimeout(() => document.documentElement.classList.remove('nocursor'), 700);
@@ -2056,7 +2057,7 @@ $('#pouf').addEventListener('click', poufPage);
 
 /* fumée de ninja: click the background */
 addEventListener('click', e => {
-  if (reduce || e.button || String(getSelection()) || e.target.closest('a,button,summary,pre,code,kbd,.call,.hole,.term')) return;
+  if (reduce || e.button || String(getSelection()) || e.target.closest('a,button,summary,pre,code,kbd,.call,.hole')) return;
   const p = document.createElement('div');
   p.className = 'smoke'; p.style.left = e.pageX + 'px'; p.style.top = e.pageY + 'px';
   for (let i = 0; i < 5; i++) {
@@ -2243,14 +2244,6 @@ if (!reduce) {
 function skFail(e) { const i = e.target || e; i.dataset.e ? i.replaceWith(i.dataset.e) : i.classList.add('nope'); }
 $$('img.sk').forEach(i => i.complete && !i.naturalWidth ? skFail(i) : i.addEventListener('error', skFail));
 
-/* copy */
-const copy = $('#copy');
-copy.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('#cmd').textContent); copy.textContent = 'Copié !'; }
-  catch { getSelection().selectAllChildren($('#cmd')); copy.textContent = 'Sélectionné, fais ⌘C'; }
-  clearTimeout(copy.t);
-  copy.t = setTimeout(() => copy.textContent = 'Copier', 2000);
-});
 </script>
 </body>
 </html>

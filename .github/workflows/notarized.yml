@@ -1,0 +1,66 @@
+name: Notarized
+
+# Publishes the release Apple was still notarizing when release.yml ended, once Apple accepts it.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: notarized
+
+jobs:
+  pending:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+      artifact: ${{ steps.find.outputs.artifact }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The newest release run only: an older build would be outdated anyway.
+          run=$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [ -n "$run" ] || exit 0
+          artifact=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts" \
+            --jq '[.artifacts[] | select(.name == "pending" and (.expired | not)) | .id][0] // empty')
+          [ -n "$artifact" ] || exit 0
+          { echo "run=$run"; echo "artifact=$artifact"; } >> "$GITHUB_OUTPUT"
+
+  finish:
+    needs: pending
+    if: needs.pending.outputs.artifact != ''
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Apple
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          RUN: ${{ needs.pending.outputs.run }}
+          ARTIFACT: ${{ needs.pending.outputs.artifact }}
+        run: |
+          gh run download "$RUN" -n pending -D pending
+          id=$(cat pending/notary-id) tag=$(cat pending/tag)
+          auth=(--apple-id "$NOTARY_APPLE_ID" --team-id 7F3RB38CZ2 --password "$NOTARY_PASSWORD")
+          status=$(xcrun notarytool info "$id" "${auth[@]}" --output-format json | jq -r .status)
+          case $status in
+            Accepted)
+              .github/scripts/publish.sh pending
+              gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$ARTIFACT" ;;
+            "In Progress")
+              echo "::notice::Apple is still notarizing $tag (submission $id)" ;;
+            *)
+              xcrun notarytool log "$id" "${auth[@]}" || true
+              gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$ARTIFACT"
+              echo "::error::Apple did not notarize $tag ($status): fix it, then push a new tag"
+              exit 1 ;;
+          esac
