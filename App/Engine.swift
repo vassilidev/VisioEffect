@@ -174,7 +174,10 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var learned: [Gesture: [[Float]]] = [:]
     private var publishedLesson: Lesson?
     private var frameCount = 0
-    var previewLayer: AVSampleBufferDisplayLayer?      // set by the UI, used on the video queue
+    private var previewLayer: AVSampleBufferDisplayLayer?
+
+    /// Where the preview goes from now on (the UI makes a new one for each preview it shows).
+    func showPreview(on layer: AVSampleBufferDisplayLayer) { video.async { self.previewLayer = layer } }
 
     override init() {
         super.init()
