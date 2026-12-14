@@ -25,6 +25,9 @@ class Effect {
 
     func trigger(_ ctx: FrameContext) {}
 
+    /// The effect was turned off: it ends what it was doing (frozen picture, recording, mirror…), so it starts afresh.
+    func reset() {}
+
     /// Returns the image with the effect applied. Glowing things go into `ctx.canvas`.
     func render(_ image: CIImage, _ ctx: FrameContext) -> CIImage { image }
 }

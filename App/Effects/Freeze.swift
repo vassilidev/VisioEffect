@@ -17,6 +17,8 @@ final class Freeze: Effect {
         frozen = snapshots.before(ctx.t, by: 1.2)   // a picture from before the hand came up
     }
 
+    override func reset() { frozen = nil }
+
     override func render(_ image: CIImage, _ ctx: FrameContext) -> CIImage {
         if let frozen {
             ctx.canvas.clear()   // nothing moves, not even the light

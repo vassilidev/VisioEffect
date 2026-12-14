@@ -24,12 +24,14 @@ final class EffectSlot: ObservableObject, Identifiable {
     fileprivate var detector: Gesture   // read on the video queue
     fileprivate var pendingTrigger = false
     fileprivate var held = 0.0, seen = -9.0, last = -9.0, armed = true
+    fileprivate var wasOn: Bool         // video queue: isOn as of the last frame
 
     init(_ effect: Effect) {
         self.effect = effect
         let saved = UserDefaults.standard.object(forKey: "effect.\(effect.name)") as? Bool ?? true
         enabled = saved
         isOn = saved
+        wasOn = saved
         let chosen = UserDefaults.standard.string(forKey: "gesture.\(effect.name)").flatMap(Gesture.init) ?? effect.defaultGesture
         gesture = chosen
         detector = chosen
@@ -347,6 +349,13 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         plate.update(frame: frame, coverage: observation.coverage,
                      hole: observation.mask.map { FrameContext.hole($0, extent: frame.extent) }, handsSeen: !observation.hands.isEmpty)
         publishCalibration(plate)
+
+        // an effect turned off ends what it was doing; with every vanish effect off, you are back in sight
+        for slot in slots where slot.wasOn != slot.isOn {
+            slot.wasOn.toggle()
+            if !slot.wasOn { slot.effect.reset() }
+        }
+        if Vanish.away, !slots.contains(where: { $0.isOn && $0.effect is Vanish }) { Vanish.reappear() }
 
         canvas.clear()
         let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: canvas, t: now - start, dt: dt)
