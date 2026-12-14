@@ -38,6 +38,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         statusItem.menu = menu
         engine.begin()
         updater.start()
+        // the camera only works while the app runs: start it at login, once by default (never a copy outside Applications)
+        if !UserDefaults.standard.bool(forKey: "loginDefaulted"), Bundle.main.bundlePath.hasPrefix("/Applications/") {
+            UserDefaults.standard.set(true, forKey: "loginDefaulted")
+            engine.startsAtLogin = true
+        }
         // an update waits for a quiet moment: no call, window closed
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             guard let self, self.updater.available != nil, self.engine.status != .live, self.window?.isVisible != true else { return }
@@ -147,6 +152,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         engine.calibrate()
     }
 
+    @objc private func replayOnboarding() {
+        UserDefaults.standard.set(false, forKey: "onboarded")
+        showWindow()
+    }
+
+    @objc private func toggleDebug(_ sender: NSMenuItem) {
+        engine.debug.toggle()
+        sender.state = engine.debug ? .on : .off
+    }
+
     private func mainMenu() -> NSMenu {
         let main = NSMenu()
         let appItem = NSMenuItem()
@@ -154,6 +169,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let app = NSMenu()
         app.addItem(withTitle: "Masquer VisioEffect", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(.separator())
+        app.addItem(item("Revoir la prise en main", #selector(replayOnboarding)))
+        let debug = item("Mode debug", #selector(toggleDebug(_:)), key: "d")
+        debug.keyEquivalentModifierMask = [.command, .option]
+        app.addItem(debug)
         app.addItem(.separator())
         app.addItem(withTitle: "Quitter VisioEffect", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = app
