@@ -497,7 +497,7 @@ struct PreviewView: NSViewRepresentable {
         layer.videoGravity = .resizeAspect
         view.layer = layer
         view.wantsLayer = true
-        engine.previewLayer = layer
+        engine.showPreview(on: layer)
         return view
     }
 
