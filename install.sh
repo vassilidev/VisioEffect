@@ -1,6 +1,9 @@
 #!/bin/bash
 # Builds VisioEffect, installs it in /Applications and opens it.
 # `./install.sh test` runs the tests instead.
+# `./install.sh dmg` builds the release: signed with Developer ID, notarized by Apple, in build/release/
+# (VisioEffect.dmg for people, VisioEffect.zip for the app's auto-update). With ASC_KEY_PATH, ASC_KEY_ID and
+# ASC_ISSUER_ID (an App Store Connect API key, as in CI) it needs no Apple account in Xcode.
 set -e
 cd "$(dirname "$0")"
 
@@ -39,7 +42,7 @@ ok "$XCODE"
 
 # The app is signed by the team of the Apple account added in Xcode.
 step 2 "Compte Apple Developer"
-TEAM=$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | sed -n 's/.*teamID = \([A-Z0-9]*\);.*/\1/p' | head -1)
+TEAM=${VISIO_TEAM:-$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | sed -n 's/.*teamID = \([A-Z0-9]*\);.*/\1/p' | head -1)}
 [ -n "$TEAM" ] ||
   fail "Aucun compte Apple Developer dans Xcode." "Ajoute-le dans Xcode → Réglages → Comptes, puis relance ./install.sh"
 ok "équipe $TEAM"
@@ -50,10 +53,63 @@ ID=${VISIO_ID:-com.visioeffect.$(echo "$TEAM" | tr 'A-Z' 'a-z')}
 # The camera's version only changes with its code: macOS needs a restart to swap a camera that is in use.
 VERSION=$(cat CameraExtension/*.swift | cksum | cut -d' ' -f1)
 printf 'DEVELOPMENT_TEAM = %s\nVISIO_ID = %s\nCURRENT_PROJECT_VERSION = %s\n' "$TEAM" "$ID" "$VERSION" > Local.xcconfig
-BUILD="xcodebuild -project VisioEffect.xcodeproj -scheme VisioEffect -derivedDataPath build -allowProvisioningUpdates -allowProvisioningDeviceRegistration"
+BUILD="xcodebuild -project VisioEffect.xcodeproj -scheme VisioEffect -derivedDataPath build -allowProvisioningUpdates"
+[ -n "$CI" ] || BUILD="$BUILD -allowProvisioningDeviceRegistration"   # never register a CI machine as one of your Macs
 
 if [ "$1" = test ]; then
   exec $BUILD test
+fi
+
+if [ "$1" = dmg ]; then
+  OUT=build/release
+  NAME=${VISIO_VERSION:-$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)}
+  AUTH=()
+  [ -n "$ASC_KEY_PATH" ] && AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  rm -rf "$OUT" && mkdir -p "$OUT"
+  : > "$LOG"
+
+  step 3 "Archive $NAME"
+  run $BUILD -configuration Release MARKETING_VERSION="$NAME" "${AUTH[@]}" -archivePath "$OUT/VisioEffect.xcarchive" archive ||
+    fail "L'archive a échoué." "$(grep -m3 'error:' "$LOG" | sed 's/^.*error: //')"
+  ok
+
+  # Without an API key, Xcode's own account uploads the app to Apple's notary service.
+  DESTINATION=$([ -n "$ASC_KEY_PATH" ] && echo export || echo upload)
+  /usr/libexec/PlistBuddy -c "Add method string developer-id" -c "Add signingStyle string automatic" -c "Add teamID string $TEAM" \
+    -c "Add destination string $DESTINATION" "$OUT/export.plist" >/dev/null
+  step 4 "Signature Developer ID"
+  run xcodebuild -exportArchive -archivePath "$OUT/VisioEffect.xcarchive" -exportPath "$OUT/export" -exportOptionsPlist "$OUT/export.plist" \
+    -allowProvisioningUpdates "${AUTH[@]}" ||
+    fail "La signature Developer ID a échoué." "$(grep -m3 'error:' "$LOG" | sed 's/^.*error: //')"
+  ok
+
+  step 5 "Notarisation par Apple"
+  if [ -n "$ASC_KEY_PATH" ]; then
+    ditto -c -k --keepParent "$OUT/export/VisioEffect.app" "$OUT/notarize.zip"
+    run xcrun notarytool submit "$OUT/notarize.zip" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait &&
+      run xcrun stapler staple "$OUT/export/VisioEffect.app" ||
+      fail "Apple a refusé l'app." "Le détail est dans $LOG (xcrun notarytool log <id> pour la raison)."
+    APP="$OUT/export/VisioEffect.app"
+  else
+    for _ in $(seq 120); do   # usually a few minutes
+      xcodebuild -exportNotarizedApp -archivePath "$OUT/VisioEffect.xcarchive" -exportPath "$OUT/notarized" >>"$LOG" 2>&1 && break
+      sleep 15
+    done
+    [ -d "$OUT/notarized/VisioEffect.app" ] || fail "La notarisation n'a pas abouti." "Le détail est dans $LOG"
+    APP="$OUT/notarized/VisioEffect.app"
+  fi
+  xcrun stapler validate "$APP" >>"$LOG" 2>&1 && spctl -a -t exec "$APP" >>"$LOG" 2>&1 ||
+    fail "L'app notarisée ne passe pas Gatekeeper." "Le détail est dans $LOG"
+  ok
+
+  step 6 "DMG et archive de mise à jour"
+  ditto -c -k --keepParent "$APP" "$OUT/VisioEffect.zip"
+  mkdir "$OUT/dmg" && ditto "$APP" "$OUT/dmg/VisioEffect.app" && ln -s /Applications "$OUT/dmg/Applications"
+  run hdiutil create -volname VisioEffect -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$OUT/VisioEffect.dmg" ||
+    fail "Impossible de créer le DMG."
+  rm -rf "$OUT/dmg" "$OUT/notarize.zip"
+  ok "$OUT/VisioEffect.dmg"
+  exit 0
 fi
 
 mkdir -p build

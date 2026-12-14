@@ -10,27 +10,22 @@
 </p>
 
 <p align="center">
-  <a href="https://vassilidev.github.io/VisioEffect/"><b>Le site</b></a>
+  <a href="https://github.com/vassilidev/VisioEffect/releases/latest/download/VisioEffect.dmg"><b>Télécharger pour Mac</b></a> · <a href="https://vassilidev.github.io/VisioEffect/">Le site</a>
 </p>
 
 ---
 
 ## Installer
 
-Il te faut :
-- macOS 14 ou plus récent ;
-- Xcode ;
-- un compte Apple Developer, ajouté dans Xcode → Réglages → Comptes. macOS l'exige pour installer une caméra virtuelle.
+1. Télécharge **[VisioEffect.dmg](https://github.com/vassilidev/VisioEffect/releases/latest/download/VisioEffect.dmg)** (macOS 14 ou plus récent).
+2. Ouvre-le et glisse VisioEffect dans Applications.
+3. Lance VisioEffect depuis Applications.
 
-```sh
-git clone https://github.com/vassilidev/VisioEffect.git
-cd VisioEffect
-./install.sh
-```
+L'app est signée et notarisée par Apple. Elle se met ensuite à jour toute seule, jamais pendant une visio.
 
 Au premier lancement, la fenêtre de l'app te guide pas à pas (« Premiers pas ») :
 
-1. autorise la caméra VisioEffect quand macOS le demande ;
+1. autorise ta webcam, puis la caméra VisioEffect quand macOS le demande ;
 2. sors du cadre quelques secondes : l'app mémorise ton décor ;
 3. clique sur « Calibrer mes gestes » et fais chaque geste quand l'app te le montre : elle apprend ta façon de les faire.
 
@@ -54,9 +49,22 @@ Dans ta visio, choisis la caméra **VisioEffect**, puis fais un geste.
 - Pour revenir après une disparition, refais n'importe quel geste de disparition.
 - Pour le pilote automatique, enregistre-toi avant l'appel avec le bouton « M'enregistrer » : regarde l'écran, hoche la tête, gratte-toi le nez, mais ne parle pas. Refais le geste pour reprendre la main.
 - Dans la fenêtre de l'app, chaque effet a son geste, au choix, dessiné à côté, et un bouton pour le tester. Si un geste a du mal à passer, refais « Calibrer mes gestes ». On y trouve aussi l'aperçu, le choix de la webcam, le mode debug et le lancement au démarrage du Mac.
-- L'icône dans la barre des menus sert à activer ou couper les effets et à recalibrer le décor.
-- Ta webcam ne s'allume que pendant une visio qui utilise la caméra VisioEffect, ou tant que la fenêtre de l'app est ouverte.
+- Le décor se tient à jour tout seul : en continu partout où tu n'es pas, et en entier dès que tu sors du cadre. Si la partie derrière toi date un peu, l'app te le dit : sors du cadre 2 secondes avant de disparaître.
+- L'icône dans la barre des menus sert à activer ou couper les effets, à recalibrer le décor et à installer une mise à jour tout de suite.
+- Ta webcam ne s'allume que pendant une visio qui utilise la caméra VisioEffect, ou quand tu allumes l'aperçu dans l'app.
 - Si les Réactions de macOS sont activées (ballons, confettis…), coupe-les dans le Centre de contrôle → Effets vidéo.
+
+## Développer
+
+Il te faut Xcode et un compte Apple Developer, ajouté dans Xcode → Réglages → Comptes : macOS l'exige pour installer une caméra virtuelle.
+
+```sh
+git clone https://github.com/vassilidev/VisioEffect.git
+cd VisioEffect
+./install.sh         # compile, installe dans Applications et ouvre l'app
+./install.sh test    # lance les tests
+xcodegen generate    # régénère le projet Xcode après avoir modifié project.yml
+```
 
 ## Créer un effet
 
@@ -87,21 +95,50 @@ Pour un nouveau style de disparition, hérite plutôt de `Vanish` et ajoute-le �
 ## Le projet
 
 ```
-App/              l'app : capture, suivi des mains et du visage, effets, fenêtre, menu
+App/              l'app : capture, suivi des mains et du visage, décor, effets, fenêtre, menu, mises à jour
   Effects/        un fichier par effet
 CameraExtension/  la caméra virtuelle « VisioEffect »
 Tests/            tests unitaires
-docs/             le site
+docs/             le site (GitHub Pages)
+.github/          CI : tests à chaque push, release à chaque tag
 project.yml       le projet Xcode, généré par XcodeGen
 ```
 
+## Publier une version
+
+La CI lance les tests à chaque push et à chaque pull request. Pour publier, pousse un tag :
+
 ```sh
-./install.sh test    # lance les tests
-xcodegen generate    # régénère le projet Xcode après avoir modifié project.yml
+git tag v1.1.0 && git push origin v1.1.0
 ```
+
+La CI compile, signe avec Developer ID, fait notariser par Apple et publie la release GitHub : `VisioEffect.dmg` pour les gens, `VisioEffect.zip` pour la mise à jour automatique. Les apps déjà installées la trouvent d'elles-mêmes.
+
+Il faut une fois ces secrets dans le dépôt (Settings → Secrets and variables → Actions) :
+
+| Secret | Quoi |
+| --- | --- |
+| `APPLE_DEVELOPMENT_P12` | ton certificat Apple Development avec sa clé, exporté depuis Trousseau d'accès en .p12, puis `base64 -i cert.p12 \| pbcopy` |
+| `APPLE_DEVELOPMENT_P12_PASSWORD` | le mot de passe choisi à l'export |
+| `ASC_KEY` | le contenu du fichier `AuthKey_XXXX.p8` d'une clé API App Store Connect (Utilisateurs et accès → Intégrations, accès Admin) |
+| `ASC_KEY_ID` | l'identifiant de cette clé |
+| `ASC_ISSUER_ID` | l'Issuer ID affiché au-dessus de la liste des clés |
+
+Sans CI, depuis un Mac où ton compte Apple Developer est dans Xcode :
+
+```sh
+./install.sh dmg     # build/release/VisioEffect.dmg et VisioEffect.zip, notarisés
+gh release create v1.1.0 build/release/VisioEffect.dmg build/release/VisioEffect.zip
+```
+
+La version vient du tag (ou de `MARKETING_VERSION` dans `project.yml` en local).
 
 ## Désinstaller
 
+Glisse VisioEffect d'Applications à la corbeille : macOS propose de retirer sa caméra avec. Pour tout effacer d'un coup, caméra, décor et réglages compris :
+
 ```sh
-./uninstall.sh
+curl -fsSL https://raw.githubusercontent.com/vassilidev/VisioEffect/main/uninstall.sh | bash
 ```
+
+(ou `./uninstall.sh` depuis le dépôt)

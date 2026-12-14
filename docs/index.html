@@ -444,6 +444,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 .copy:hover{box-shadow:6px 6px 0 #050530}
 .term :focus-visible{outline-color:var(--yellow)}
 .step .req{margin-top:12px;font-size:16px;font-weight:600}
+.step .dl{margin-top:18px;background:var(--paper)}
 .toggle{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;font-weight:800;font-size:16px;rotate:-2deg}
 .toggle img{width:30px;height:30px}
 .toggle b{width:46px;height:26px;border-radius:99px;background:var(--green);border:3px solid var(--ink);position:relative;flex:none}
@@ -723,7 +724,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
       </h1>
       <p class="lede">Une app Mac gratuite qui ajoute une caméra à tes visios. Deux doigts sur le front, et tes collègues ne voient plus que ta pièce, sans toi.</p>
       <div class="cta">
-        <a class="btn btn--yellow" href="#installer">Installer VisioEffect</a>
+        <a class="btn btn--yellow js-dmg" href="https://github.com/vassilidev/VisioEffect/releases/latest/download/VisioEffect.dmg">Télécharger pour Mac</a>
         <a class="btn btn--paper" href="#demo">Voir la démo</a>
       </div>
 
@@ -940,12 +941,13 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
           <li class="step step--wide" id="installer">
             <div class="step__txt">
               <span class="step__n" aria-hidden="true">1</span>
-              <h3 class="h3">Installe (promis, une seule commande)</h3>
-              <p>Colle-la dans le Terminal. Elle compile, installe et ouvre l'app toute seule. Toi, tu regardes.</p>
-              <p class="req">Il te faut macOS 14 ou plus récent, Xcode, et un compte Apple Developer ajouté dans Xcode (Réglages, Comptes). macOS l'exige pour installer une caméra virtuelle.</p>
+              <h3 class="h3">Télécharge, glisse, c'est installé</h3>
+              <p>Ouvre le DMG et glisse VisioEffect dans Applications. Signée et notarisée par Apple, elle se met ensuite à jour toute seule.</p>
+              <p class="req">Il te faut macOS 14 ou plus récent. C'est tout.</p>
+              <a class="btn dl js-dmg" href="https://github.com/vassilidev/VisioEffect/releases/latest/download/VisioEffect.dmg">Télécharger le DMG</a>
             </div>
             <div class="term">
-              <div class="term__bar" aria-hidden="true"><i></i><i></i><i></i>Terminal, tout va bien se passer</div>
+              <div class="term__bar" aria-hidden="true"><i></i><i></i><i></i>Ou compile-la toi-même (Xcode et compte Apple Developer)</div>
               <div class="term__body">
                 <pre class="term__cmd" id="cmd"><span>git clone https://github.com/ton-compte/VisioEffect.git &amp;&amp; </span><span>cd VisioEffect &amp;&amp; </span><span>./install.sh</span></pre>
                 <button class="btn btn--yellow copy" id="copy" type="button" aria-live="polite">Copier</button>
@@ -956,13 +958,13 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
             <div class="step__pic" aria-hidden="true"><div class="toggle"><img src="icon.png" alt="">VisioEffect<b></b></div></div>
             <span class="step__n" aria-hidden="true">2</span>
             <h3 class="h3">Autorise la caméra</h3>
-            <p>Quand macOS le demande, autorise la caméra VisioEffect dans Réglages Système, Général, Ouverture et extensions.</p>
+            <p>Au premier lancement, autorise ta webcam, puis la caméra VisioEffect dans Réglages Système, Général, Ouverture et extensions.</p>
           </li>
           <li class="step">
             <div class="step__pic" aria-hidden="true"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><use href="#roomArt"/></svg><span class="note">personne ?</span></div>
             <span class="step__n" aria-hidden="true">3</span>
             <h3 class="h3">Sors du cadre</h3>
-            <p>Quelques secondes suffisent : l'app mémorise ton décor, sans toi. C'est le moment d'aller chercher un café.</p>
+            <p>Quelques secondes suffisent : l'app mémorise ton décor, sans toi, puis le tient à jour toute seule. C'est le moment d'aller chercher un café.</p>
           </li>
           <li class="step">
             <div class="step__pic step__pic--sk" aria-hidden="true"><img class="sk" src="gestures/twoFingers.svg" alt="" width="240" height="240" loading="lazy"><img class="sk" src="gestures/ok.svg" alt="" width="240" height="240" loading="lazy"><img class="sk" src="gestures/hush.svg" alt="" width="240" height="240" loading="lazy"><span class="calib">Calibrer mes gestes</span></div>
@@ -1094,11 +1096,11 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
           </details>
           <details class="qa">
             <summary>Ma webcam reste allumée tout le temps ?</summary>
-            <p>Non. Elle dort tant qu'aucune visio ne regarde la caméra VisioEffect. Le petit voyant vert reste éteint, et toi tranquille.</p>
+            <p>Non. Elle dort tant qu'aucune visio ne regarde la caméra VisioEffect, même quand la fenêtre de l'app est ouverte : l'aperçu ne s'allume que si tu le demandes. Le petit voyant vert reste éteint, et toi tranquille.</p>
           </details>
           <details class="qa">
             <summary>Mes collègues vont me voir partir ?</summary>
-            <p>Ils verront ta pièce, nettoyée de toi. Elle a été mémorisée au premier lancement, pendant que tu étais hors du cadre.</p>
+            <p>Ils verront ta pièce, nettoyée de toi. L'app la met à jour en continu partout où tu n'es pas, et en entier dès que tu sors du cadre. Si la partie derrière toi date un peu, elle te le dit.</p>
           </details>
           <details class="qa">
             <summary>Je peux vraiment quitter la réunion comme ça ?</summary>
@@ -1115,6 +1117,10 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
           <details class="qa">
             <summary>Je peux créer mes propres effets ?</summary>
             <p>Oui. Un fichier Swift dans <code class="chip">App/Effects/</code>, une ligne dans <code class="chip">Effect.all</code>, et tu relances <code class="chip">./install.sh</code>. Le README explique le reste.</p>
+          </details>
+          <details class="qa">
+            <summary>Et les mises à jour ?</summary>
+            <p>Tu n'as rien à faire. VisioEffect vérifie de temps en temps s'il y a du nouveau et s'installe toute seule, jamais pendant une visio.</p>
           </details>
           <details class="qa">
             <summary>C'est payant ?</summary>
@@ -1162,6 +1168,7 @@ const repoName = onGh && seg && !seg.includes('.') ? seg : 'VisioEffect';
 const repo = onGh ? `https://github.com/${host.split('.')[0]}/${repoName}` : 'https://github.com/ton-compte/VisioEffect';
 $$('.js-repo').forEach(a => a.href = repo);
 $$('.js-readme').forEach(a => a.href = repo + '#créer-un-effet');
+if (onGh) $$('.js-dmg').forEach(a => a.href = repo + '/releases/latest/download/VisioEffect.dmg');
 { const c = $('#cmd').children; c[0].textContent = `git clone ${repo}.git && `; c[1].textContent = `cd ${repoName} && `; }
 
 /* marquees */
