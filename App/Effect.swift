@@ -4,8 +4,7 @@
 import CoreImage
 
 class Effect {
-    /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image, Flip and Upside
-    /// turn it: they stay last.
+    /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image: they stay last.
     static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze(), Flip(), Upside()]
 
     /// For effects that need pixels on the CPU.
@@ -21,8 +20,8 @@ class Effect {
     var chargePoint: CGPoint?
     /// True as long as the user keeps making the gesture.
     var holding = false
-    /// Turns the whole camera rather than drawing around the person: it keeps going while they are gone.
-    var movesCamera: Bool { false }
+    /// How the whole picture is turned (mirrored, upside down), after every effect has drawn; nil: not at all.
+    func turn(_ size: CGSize) -> CGAffineTransform? { nil }
 
     func trigger(_ ctx: FrameContext) {}
 
