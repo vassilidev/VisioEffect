@@ -4,6 +4,7 @@ import SwiftUI
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private let engine = Engine()
+    private let updater = Updater()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
 
@@ -36,6 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.delegate = self
         statusItem.menu = menu
         engine.begin()
+        updater.start()
+        // an update waits for a quiet moment: no call, window closed
+        Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            guard let self, self.updater.available != nil, self.engine.status != .live, self.window?.isVisible != true else { return }
+            self.updater.install()
+        }
         if !launchedAtLogin { showWindow() }
     }
 
@@ -63,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.appearance = NSAppearance(named: .aqua)   // the website's light look, whatever the system's
             window.titlebarAppearsTransparent = true
             window.backgroundColor = NSColor(Theme.pink)
-            window.contentView = NSHostingView(rootView: MainView(engine: engine))
+            window.contentView = NSHostingView(rootView: MainView(engine: engine, updater: updater))
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
@@ -73,7 +80,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         NSApp.setActivationPolicy(.regular)   // Dock icon and menu bar while the window is open
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        engine.previewOpen = true
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -95,6 +101,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             }
         }()
         menu.addItem(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
+        if let age = engine.decorAge, age >= Engine.decorStale {
+            menu.addItem(NSMenuItem(title: "Décor vu il y a \(age < 60 ? "\(age) min" : "\(age / 60) h") derrière toi : sors du cadre 2 s", action: nil, keyEquivalent: ""))
+        }
+        if let version = updater.available {
+            menu.addItem(item("Installer VisioEffect \(version) et redémarrer", #selector(installUpdate)))
+        }
         menu.addItem(item("Ouvrir VisioEffect…", #selector(showWindow)))
         menu.addItem(.separator())
         // checkboxes inside the items: clicking one leaves the menu open, to switch several effects in a row
@@ -124,6 +136,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func toggleEffect(_ sender: NSButton) {
         engine.slots[sender.tag].enabled = sender.state == .on
+    }
+
+    @objc private func installUpdate() {
+        updater.install()
     }
 
     @objc private func calibrate() {

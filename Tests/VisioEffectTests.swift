@@ -41,6 +41,14 @@ final class GestureTests: XCTestCase {
         CGPoint(x: target.x - offsets.reduce(0, +) / CGFloat(offsets.count) * p, y: target.y - 1.95 * p)
     }
 
+    /// The hand turned around its wrist, counterclockwise: .pi / 2 points the fingers left.
+    private func turned(_ hand: Hand, by angle: CGFloat) -> Hand {
+        let w = hand[.wrist]!
+        return Hand(joints: hand.joints.mapValues { p in
+            CGPoint(x: w.x + (p.x - w.x) * cos(angle) - (p.y - w.y) * sin(angle), y: w.y + (p.x - w.x) * sin(angle) + (p.y - w.y) * cos(angle))
+        })
+    }
+
     private func recognized(_ hand: Hand, faceSeen: Bool = true) -> [Gesture] { recognized([hand], faceSeen: faceSeen) }
 
     private func recognized(_ hands: [Hand], faceSeen: Bool = true) -> [Gesture] {
@@ -78,6 +86,17 @@ final class GestureTests: XCTestCase {
         }
         let left = hand(wrist: CGPoint(x: 300, y: 200), palm: 130, extended: all), right = hand(wrist: CGPoint(x: 950, y: 200), palm: 130, extended: all)
         XCTAssertEqual(recognized([left, right]), [.twoPalms], "two open hands, even big ones, are not one palm")
+    }
+
+    func testHandUnderTheChin() {
+        // the wrist is out of frame: the base of the thumb stands in for it
+        var joints = hand(wrist: wrist(tipsOf: [-0.3], at: face.mouth), extended: ["index"]).joints
+        joints[.wrist] = nil
+        XCTAssertEqual(recognized(Hand(joints: joints)), [.hush])
+        // a gun held sideways under the nose: the index crosses the mouth but points left, not up
+        let sideways = CGPoint(x: face.mouth.x + 194, y: face.mouth.y + 3)
+        XCTAssertEqual(recognized(turned(hand(wrist: sideways, extended: ["index"], thumb: .out), by: .pi / 2)), [.gun])
+        XCTAssertEqual(recognized(turned(hand(wrist: sideways, extended: ["index"]), by: .pi / 2)), [], "pointing sideways is no hush")
     }
 
     func testCalibratedGestureIsRecognizedTheUsersWay() throws {
@@ -125,10 +144,12 @@ final class PlateTests: XCTestCase {
         return out
     }
 
-    private func error(_ a: CIImage, _ b: CIImage) -> Float {
+    /// Mean difference, borders ignored, or only inside `rect` (output pixels).
+    private func error(_ a: CIImage, _ b: CIImage, in rect: CGRect? = nil) -> Float {
         let x = pixels(a), y = pixels(b)
         var sum: Float = 0, n: Float = 0
-        for row in 10..<80 { for col in 10..<150 { for c in 0..<3 {   // ignore borders
+        let rows = rect.map { Int($0.minY / 8)..<Int($0.maxY / 8) } ?? 10..<80, cols = rect.map { Int($0.minX / 8)..<Int($0.maxX / 8) } ?? 10..<150
+        for row in rows { for col in cols { for c in 0..<3 {
             let i = (row * 160 + col) * 4 + c
             sum += abs(x[i] - y[i]); n += 1
         } } }
@@ -148,8 +169,8 @@ final class PlateTests: XCTestCase {
         for _ in 0..<(Plate.settle + Plate.average) { plate.update(frame: room, coverage: 0, hole: nil) }
         XCTAssertFalse(plate.calibrating)
 
-        // the laptop lid moved (12 px right, 20 px up) and the room got 15 % brighter
-        let moved = room.clampedToExtent().transformed(by: CGAffineTransform(translationX: 12, y: 20)).cropped(to: room.extent).multiplied(1.15)
+        // the laptop lid moved (12 px right, 20 px up) and the room got 13 % darker (brighter would clip, as a real webcam does)
+        let moved = room.clampedToExtent().transformed(by: CGAffineTransform(translationX: 12, y: 20)).cropped(to: room.extent).multiplied(0.87)
         // someone sits in the middle: the plate must be matched around them
         let body = CGRect(x: 440, y: 0, width: 400, height: 560)
         let hole = CIImage(color: .white).cropped(to: body.insetBy(dx: -30, dy: -30))
@@ -159,6 +180,39 @@ final class PlateTests: XCTestCase {
         for _ in 0..<90 { plate.update(frame: withPerson, coverage: 0.3, hole: hole) }
         let after = error(try XCTUnwrap(plate.current), moved)
         XCTAssertLessThan(after, before * 0.25, "before \(before), after \(after)")
+    }
+
+    func testTheRoomStaysUpToDate() throws {
+        let camera = "tests-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(at: Plate.folder.appendingPathComponent("decor-\(camera).bgra")) }
+        let plate = Plate(camera: camera, size: size, renderer: renderer)
+        let first = scene()
+        for _ in 0..<(Plate.settle + Plate.average) { plate.update(frame: first, coverage: 0, hole: nil) }
+        XCTAssertFalse(plate.calibrating)
+
+        // while you sit there, the room changes around you (another room entirely, to make it obvious)
+        let changed = first.transformed(by: CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -size.width, y: 0))
+        let body = CGRect(x: 440, y: 0, width: 400, height: 560), around = body.insetBy(dx: -30, dy: -30)
+        let hole = CIImage(color: .white).cropped(to: around).composited(over: CIImage(color: .black).cropped(to: changed.extent))
+        let pink = CIImage(color: CIColor(red: 0.9, green: 0.6, blue: 0.5)).cropped(to: body)
+        let withPerson = pink.composited(over: changed)
+        for _ in 0..<30 { plate.update(frame: withPerson, coverage: 0.3, hole: hole) }
+        let left = CGRect(x: 80, y: 80, width: 300, height: 560)
+        XCTAssertLessThan(error(try XCTUnwrap(plate.current), changed, in: left), 0.02, "what is seen is learnt")
+        XCTAssertNotNil(plate.behindAge, "the part behind you is from before")
+
+        // the segmentation misses you for a frame: you must not end up in the room
+        let behind = body.insetBy(dx: 40, dy: 40)
+        let hidden = error(try XCTUnwrap(plate.current), pink.composited(over: changed), in: behind)
+        plate.update(frame: withPerson, coverage: 0, hole: nil)
+        XCTAssertGreaterThan(error(try XCTUnwrap(plate.current), pink.composited(over: changed), in: behind), hidden * 0.95)
+
+        // you leave: the whole room is learnt again, and kept as the new reference
+        for _ in 0..<(Plate.settle + Plate.average + 5) { plate.update(frame: changed, coverage: 0, hole: nil) }
+        XCTAssertLessThan(error(try XCTUnwrap(plate.current), changed), 0.02)
+        XCTAssertLessThan(error(try XCTUnwrap(plate.base), changed), 0.02, "renewed")
+        XCTAssertNil(plate.behindAge)
+        XCTAssertNotNil(try? Data(contentsOf: Plate.folder.appendingPathComponent("decor-\(camera).bgra")), "kept for next time")
     }
 }
 

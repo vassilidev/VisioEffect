@@ -56,6 +56,9 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     @Published var previewOpen = false { didSet { tick() } }
     @Published var debug = false { didSet { let on = debug; video.async { self.debugOn = on } } }
     @Published private(set) var calibrating = false
+    /// Minutes since the part of the room behind you was last seen; nil while you hide none of it.
+    @Published private(set) var decorAge: Int?
+    static let decorStale = 15
     @Published private(set) var capturing = false
     @Published private(set) var fingers = ""
     @Published private(set) var reactionsOn = false
@@ -78,7 +81,10 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     let slots = Effect.all.map(EffectSlot.init)
     private let pilot = Effect.all.compactMap { $0 as? Autopilot }.first
 
-    func recordAutopilot() { video.async { self.pilot?.record() } }
+    func recordAutopilot() {
+        if !running { previewOpen = true }
+        video.async { self.pilot?.record() }
+    }
 
     struct Lesson: Equatable {
         let gesture: Gesture       // .none: ordinary moves
@@ -135,6 +141,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var start = CACurrentMediaTime(), previous = CACurrentMediaTime()
     private var debugOn = false, previewing = false
     private var published = (calibrating: false, capturing: false)
+    private var publishedAge: Int? = -1
     private var publishedPilot: (left: Int?, ready: Bool) = (nil, false)
     private var lessons: [Gesture] = [], lessonStep = 0, lessonStart: Double?, retried = Set<Gesture>()
     private var learned: [Gesture: [[Float]]] = [:]
@@ -161,6 +168,10 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             AVCaptureDevice.isCenterStageEnabled = false
         }
         installer.install()
+        // asked once, up front: the webcam stays off, but a call must find it allowed when it starts
+        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .video) { _ in DispatchQueue.main.async { self.tick() } }
+        }
         refreshWebcams()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
         tick()
@@ -284,7 +295,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
         let observation = tracker.track(pixelBuffer, size: size, time: now - start)
         plate.update(frame: frame, coverage: observation.coverage,
-                     hole: observation.mask.map { FrameContext.hole($0, extent: frame.extent) })
+                     hole: observation.mask.map { FrameContext.hole($0, extent: frame.extent) }, handsSeen: !observation.hands.isEmpty)
         publishCalibration(plate)
 
         canvas.clear()
@@ -398,6 +409,11 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
 
     private func publishCalibration(_ plate: Plate) {
+        let age = plate.behindAge.map { Int($0 / 60) }
+        if age != publishedAge {
+            publishedAge = age
+            DispatchQueue.main.async { self.decorAge = age }
+        }
         let now = (plate.calibrating, plate.capturing)
         guard now != published else { return }
         published = now
