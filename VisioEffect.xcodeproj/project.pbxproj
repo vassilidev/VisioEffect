@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0BF71D8F437086B216B8B8FF /* VisioEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5758AB381376170C908B25C6 /* VisioEffectTests.swift */; };
 		18FD04CCEA4AA0EF7B4ED15B /* Gestures.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5F936344F0629A00A7E48AA0 /* Gestures.xcassets */; };
+		1C4E4B23878D51FB9C9677DC /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C41ACA6A0707DD5594DB39A /* Updater.swift */; };
 		235BFE6DABF63DA0B7EFB09A /* BagelFatOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */; };
 		2917EE9F0B81D9C0CC545788 /* Glitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792A13B774489C5ED056D818 /* Glitch.swift */; };
 		2F1E1175AAB50486367B2141 /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB0EEEC6C4823A5CA25EFA4 /* Autopilot.swift */; };
@@ -95,6 +96,7 @@
 		792A13B774489C5ED056D818 /* Glitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glitch.swift; sourceTree = "<group>"; };
 		894776F7DDEE13DB9A579521 /* Swirl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swirl.swift; sourceTree = "<group>"; };
 		98B799002419D4834A944BE3 /* Canvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Canvas.swift; sourceTree = "<group>"; };
+		9C41ACA6A0707DD5594DB39A /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		BBB8A0E10B9C7275C348ACCB /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
 		C1906BCD0CDD80FF884137F3 /* Tracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tracker.swift; sourceTree = "<group>"; };
 		D6F3779AB586056E96EE69EE /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -105,7 +107,7 @@
 		F8B8FED0418AAB803C0148D5 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
 		F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagelFatOne-Regular.ttf"; sourceTree = "<group>"; };
 		FDA60D7E786EF7DF9683371C /* Vanish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vanish.swift; sourceTree = "<group>"; };
-		"TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_91B8C4FD-1717-4BA9-9192-24F09BEC231B" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -133,6 +135,7 @@
 				0B3D5B677C72F47B4B5C9563 /* MainView.swift */,
 				3D0B8588F9A332514F158FA5 /* Plate.swift */,
 				C1906BCD0CDD80FF884137F3 /* Tracker.swift */,
+				9C41ACA6A0707DD5594DB39A /* Updater.swift */,
 				102EF273273C3F32DB524FE2 /* VirtualCamera.swift */,
 				3B1F4CD136EE72AA1552668A /* VisioEffect.entitlements */,
 				A60581ABA048071E4F46EA9B /* Effects */,
@@ -206,10 +209,10 @@
 			path = CameraExtension;
 			sourceTree = "<group>";
 		};
-		"TEMP_6898A3D7-21A0-40F8-81FC-E2CAB13D3263" /* VisioEffect */ = {
+		"TEMP_D8E7B898-CD47-4DBF-8C8A-ADBEECB2868C" /* VisioEffect */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */,
+				"TEMP_91B8C4FD-1717-4BA9-9192-24F09BEC231B" /* Config.xcconfig */,
 			);
 			path = VisioEffect;
 			sourceTree = "<group>";
@@ -368,6 +371,7 @@
 				666A74925340653A74E38956 /* Swirl.swift in Sources */,
 				B79CD02306D059CD9A64A6BF /* Teleport.swift in Sources */,
 				A015ACB8BB127C43A9E51EB9 /* Tracker.swift in Sources */,
+				1C4E4B23878D51FB9C9677DC /* Updater.swift in Sources */,
 				DBCABF34C9836ADD2F50A5FA /* Vanish.swift in Sources */,
 				D3279D639C363CC837731ED9 /* VirtualCamera.swift in Sources */,
 			);
@@ -475,7 +479,7 @@
 		};
 		C5D3CE4209FE0C7BB41ED0F8 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_91B8C4FD-1717-4BA9-9192-24F09BEC231B" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -511,7 +515,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -523,7 +527,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -536,7 +540,7 @@
 		};
 		ED3E5F6D1A4A53CE09E7E769 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_91B8C4FD-1717-4BA9-9192-24F09BEC231B" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -572,7 +576,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -590,7 +594,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -10,8 +10,8 @@ settings:
   base:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    ENABLE_HARDENED_RUNTIME: NO
+    MARKETING_VERSION: "1.0.0"
+    ENABLE_HARDENED_RUNTIME: YES   # required for notarization
     DEAD_CODE_STRIPPING: YES
 targets:
   VisioEffect:
@@ -34,6 +34,7 @@ targets:
       path: App/VisioEffect.entitlements
       properties:
         com.apple.developer.system-extension.install: true
+        com.apple.security.device.camera: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(VISIO_ID)

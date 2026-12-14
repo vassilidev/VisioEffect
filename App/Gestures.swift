@@ -56,9 +56,12 @@ enum Gestures {
     /// The palm (wrist to middle knuckle) must look this many eye distances long: held about as close as the face, or closer.
     static var palmSize: CGFloat = 1.4
 
+    /// The wrist, or the base of the thumb right next to it when the wrist is out of frame (a hand held under the chin).
+    static func wrist(_ hand: Hand) -> CGPoint? { hand[.wrist] ?? hand[.thumbCMC] }
+
     /// Index, middle, ring, little.
     static func fingerRatios(_ hand: Hand) -> [CGFloat]? {
-        guard let wrist = hand[.wrist] else { return nil }
+        guard let wrist = wrist(hand) else { return nil }
         let fingers: [(VNHumanHandPoseObservation.JointName, VNHumanHandPoseObservation.JointName)] =
             [(.indexTip, .indexPIP), (.middleTip, .middlePIP), (.ringTip, .ringPIP), (.littleTip, .littlePIP)]
         var ratios: [CGFloat] = []
@@ -77,7 +80,7 @@ enum Gestures {
     }
 
     static func palmLength(_ hand: Hand) -> CGFloat? {
-        guard let wrist = hand[.wrist], let knuckle = hand[.middleMCP] ?? hand[.indexMCP] else { return nil }
+        guard let wrist = wrist(hand), let knuckle = hand[.middleMCP] ?? hand[.indexMCP] else { return nil }
         return distance(wrist, knuckle)
     }
 
@@ -108,7 +111,7 @@ enum Gestures {
     }
 
     static func palmCenter(_ hand: Hand) -> CGPoint? {
-        guard let wrist = hand[.wrist], let knuckle = hand[.middleMCP] ?? hand[.indexMCP] else { return nil }
+        guard let wrist = wrist(hand), let knuckle = hand[.middleMCP] ?? hand[.indexMCP] else { return nil }
         return CGPoint(x: (wrist.x + knuckle.x) / 2, y: (wrist.y + knuckle.y) / 2)
     }
 
@@ -151,7 +154,7 @@ enum Gestures {
     private static func openHands(_ ctx: FrameContext) -> [Hand] {
         free(ctx).filter { hand in
             guard let f = fingers(hand), !f.contains(false), f.filter({ $0 == true }).count >= 3, !thumbOnIndex(hand),
-                  let wrist = hand[.wrist], let knuckle = hand[.middleMCP] else { return false }
+                  let wrist = wrist(hand), let knuckle = hand[.middleMCP] else { return false }
             return knuckle.y > wrist.y
         }
     }
@@ -178,11 +181,18 @@ enum Gestures {
         return distance(face.mouth, CGPoint(x: pip.x + k * ab.x, y: pip.y + k * ab.y))
     }
 
-    /// Index straight, thumb up, the other fingers folded, away from the mouth. Returns the index tip.
+    /// The index points up the face (within 60°), like a finger on the lips; a gun points sideways or at the camera.
+    private static func indexUp(_ hand: Hand, _ face: Face) -> Bool {
+        guard let tip = hand[.indexTip], let pip = hand[.indexPIP] else { return false }
+        let up = CGPoint(x: face.eyes.x - face.mouth.x, y: face.eyes.y - face.mouth.y), dir = CGPoint(x: tip.x - pip.x, y: tip.y - pip.y)
+        return dir.x * up.x + dir.y * up.y > 0.5 * hypot(dir.x, dir.y) * hypot(up.x, up.y)
+    }
+
+    /// Index straight, thumb up, the other fingers folded; not a finger raised to the lips. Returns the index tip.
     static func gun(_ ctx: FrameContext) -> CGPoint? {
         for hand in free(ctx) {
             guard let f = fingers(hand), indexOnly(f), thumbOut(hand), let tip = hand[.indexTip] else { continue }
-            if let face = ctx.face, let d = indexToMouth(hand, face), d < face.eyeDistance * 1.2 { continue }
+            if let face = ctx.face, let d = indexToMouth(hand, face), d < face.eyeDistance * 1.2, indexUp(hand, face) { continue }
             return tip
         }
         return nil
@@ -198,11 +208,11 @@ enum Gestures {
         return nil
     }
 
-    /// The index straight across the lips (its tip often up by the nose), no other finger straight.
+    /// The index straight up across the lips (its tip often by the nose), no other finger straight.
     static func hush(_ ctx: FrameContext) -> CGPoint? {
         guard let face = ctx.face else { return nil }
         for hand in ctx.hands {
-            guard let f = fingers(hand), f[0] == true, !f[1...].contains(true), f[1...].contains(false),
+            guard let f = fingers(hand), f[0] == true, !f[1...].contains(true), f[1...].contains(false), indexUp(hand, face),
                   let tip = hand[.indexTip], let d = indexToMouth(hand, face), d < face.eyeDistance * 0.9 else { continue }
             return tip
         }

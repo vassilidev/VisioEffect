@@ -76,10 +76,12 @@ private struct Dots: View {
 
 struct MainView: View {
     @ObservedObject var engine: Engine
+    @ObservedObject var updater: Updater
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             header
+            if let version = updater.available { updateBox(version) }
             if let problem = problem { problemBox(problem) }
             if engine.reactionsOn {
                 problemBox(("Les Réactions de macOS sont activées : certains gestes lancent des ballons ou des confettis dans ta vidéo. Désactive-les dans le Centre de contrôle → Effets vidéo.", nil, nil))
@@ -87,6 +89,7 @@ struct MainView: View {
             HStack(alignment: .top, spacing: 28) {
                 VStack(alignment: .leading, spacing: 18) {
                     preview
+                    if let decor { decorLine(decor) }
                     if let lesson = engine.lesson {
                         lessonCard(lesson)
                     } else if engine.pilotLeft != nil {
@@ -173,9 +176,68 @@ struct MainView: View {
         .card(Theme.yellow)
     }
 
+    private func updateBox(_ version: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(Theme.blue)
+            Text("VisioEffect \(version) est prête. Elle s’installe toute seule quand tu fermes cette fenêtre, en dehors des visios.")
+                .font(.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Button("Redémarrer maintenant") { updater.install() }.buttonStyle(PopButton(fill: Theme.paper))
+        }
+        .padding(14)
+        .card(Theme.paper)
+    }
+
+    /// What VisioEffect knows of the room behind you, while the webcam runs.
+    private var decor: (String, Color)? {
+        if !engine.decorReady { return ("Pas encore de décor : sors du cadre quelques secondes, VisioEffect le mémorise.", Theme.red) }
+        guard [.live, .preview].contains(engine.status), !engine.calibrating else { return nil }
+        if let age = engine.decorAge, age >= Engine.decorStale {
+            return ("Le décor derrière toi date de \(duration(age)). Sors du cadre 2 secondes avant de disparaître : il se met à jour tout seul.", Theme.yellow)
+        }
+        return ("Décor à jour. Il se rafraîchit en continu, et en entier dès que tu sors du cadre.", Theme.green)
+    }
+
+    private func duration(_ minutes: Int) -> String {
+        minutes < 60 ? "\(minutes) min" : minutes < 48 * 60 ? "\(minutes / 60) h" : "\(minutes / 1440) jours"
+    }
+
+    private func decorLine(_ decor: (String, Color)) -> some View {
+        HStack(spacing: 9) {
+            Circle().fill(decor.1).frame(width: 10, height: 10).overlay(Circle().strokeBorder(Theme.ink, lineWidth: 1.5))
+            Text(decor.0).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Over the preview while it is off: the webcam stays off until asked.
+    private var previewOff: some View {
+        let inCall = engine.status == .live
+        return VStack(spacing: 10) {
+            Image(systemName: inCall ? "video.fill" : "video.slash.fill").font(.system(size: 30))
+            Text(inCall ? "En visio" : "Ta webcam est éteinte").font(Theme.display(26)).fontDesign(nil)
+            Text(inCall ? "Ta webcam tourne pour l’appel." : "Elle s’allume toute seule quand une visio utilise la caméra VisioEffect.")
+                .font(.callout.weight(.medium)).multilineTextAlignment(.center).opacity(0.8)
+            Button { engine.previewOpen = true } label: { Label("Allumer l’aperçu", systemImage: "eye.fill") }
+                .buttonStyle(PopButton())
+                .padding(.top, 6)
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var busy: Bool { engine.lesson != nil || engine.pilotLeft != nil || engine.calibrating }
+
     private var preview: some View {
         ZStack(alignment: .topLeading) {
             PreviewView(engine: engine)
+            if !engine.previewOpen { previewOff }
+            if engine.previewOpen, !busy {
+                Button { engine.previewOpen = false } label: { Label("Éteindre", systemImage: "eye.slash.fill") }
+                    .buttonStyle(PopButton(fill: Theme.paper, small: true))
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
             if let lesson = engine.lesson {
                 pill(lesson.recording ? "● Garde la pose" : "Prépare-toi… \(lesson.left)", recording: lesson.recording)
                 if lesson.recording {
@@ -333,7 +395,7 @@ struct MainView: View {
                 Toggle("Mode debug", isOn: $engine.debug)
             }
             .font(.body.weight(.medium))
-            Text("Ta webcam ne s’allume que pendant une visio qui utilise la caméra VisioEffect, ou tant que cette fenêtre est ouverte.")
+            Text("Ta webcam ne s’allume que pendant une visio qui utilise la caméra VisioEffect, ou quand tu allumes l’aperçu.")
                 .font(.footnote.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
             if engine.debug {
@@ -357,7 +419,10 @@ private struct EffectRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Toggle(slot.effect.name, isOn: $slot.enabled).labelsHidden().toggleStyle(.switch)
-                Button("Tester") { slot.test() }.buttonStyle(PopButton(small: true)).disabled(!slot.enabled)
+                Button("Tester") {
+                    engine.previewOpen = true
+                    slot.test()
+                }.buttonStyle(PopButton(small: true)).disabled(!slot.enabled)
             }
             HStack(spacing: 12) {
                 Sketch(gesture: slot.gesture, size: 76)

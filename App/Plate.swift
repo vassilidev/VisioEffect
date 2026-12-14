@@ -1,20 +1,32 @@
 // The background without the person, used to make them vanish.
-// Shot once while nobody is in frame (saved per webcam), then kept in step with the live image:
-// it follows small camera moves (a laptop lid) and the light, zone by zone.
+// Shot once while nobody is in frame (saved per webcam), then kept up to date all the time:
+// every part of the room the person does not cover is refreshed from the live image, the part behind them
+// follows small camera moves (a laptop lid) and the light, zone by zone, and the whole room is shot again
+// each time they leave the frame.
 import Accelerate
 import CoreImage
 import Vision
 
 final class Plate {
     static let settle = 30, average = 15    // calibration: empty frames to wait (auto-exposure), then frames averaged
+    static let rate: CGFloat = 0.25          // share of the live image learnt per frame where nobody stands
     private static let cells = (w: 48, h: 27)
 
     let size: CGSize
     private let url: URL
     private let renderer: CIContext
-    private(set) var base: CIImage?
+    private(set) var base: CIImage?          // the last full shot: reference for the camera position and the light
     private(set) var calibrating: Bool
     private(set) var capturing = false
+    /// Seconds since the part of the room behind the person was last seen; nil while nobody hides any of it.
+    private(set) var behindAge: Double?
+    private var room: CIImage?               // the room as last seen, in live image coordinates
+    private var person: CIImage?             // where the person is or was a moment ago, quarter size
+    private var buffers: [CVPixelBuffer] = [], smallBuffers: [CVPixelBuffer] = [], flip = 0
+    private var applied = CGPoint.zero       // camera move already applied to `room`
+    private var seenAt: [Double] = []
+    private var seenGain: [SIMD3<Float>] = []
+    private var empty = 0
     private var count = 0
     private var sum: [Float] = []
     private var scratch: CVPixelBuffer?
@@ -32,10 +44,16 @@ final class Plate {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let safe = camera.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) ? String($0) : "-" }.joined()
         url = folder.appendingPathComponent("decor-\(safe).bgra")
+        var shot = Date().timeIntervalSince1970
         if let data = try? Data(contentsOf: url), data.count == Int(size.width * size.height) * 4 {
             base = CIImage(bitmapData: data, bytesPerRow: Int(size.width) * 4, size: size, format: .BGRA8, colorSpace: nil)
+            shot = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate?.timeIntervalSince1970) ?? shot
         }
         calibrating = base == nil
+        seenAt = [Double](repeating: shot, count: Plate.cells.w * Plate.cells.h)
+        seenGain = [SIMD3<Float>](repeating: SIMD3(repeating: 1), count: Plate.cells.w * Plate.cells.h)
+        buffers = (0..<2).compactMap { _ in Plate.buffer(Int(size.width), Int(size.height)) }
+        smallBuffers = (0..<2).compactMap { _ in Plate.buffer(Int(size.width) / 4, Int(size.height) / 4) }
     }
 
     func calibrate() {
@@ -44,28 +62,86 @@ final class Plate {
         capturing = false
     }
 
-    /// The background aligned to the current view, with the current light.
+    /// The room as it looks now, with the current light, the part behind the person included.
     var current: CIImage? {
-        guard let base else { return nil }
-        var image = base
-        if shift != .zero {
-            image = image.clampedToExtent().transformed(by: CGAffineTransform(translationX: shift.x, y: shift.y)).cropped(to: base.extent)
-        }
-        if let gainImage {
-            image = gainImage.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: image])
-        }
-        return image
+        guard let image = room ?? base else { return nil }
+        guard let gainImage else { return image }
+        return gainImage.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: image])
     }
 
-    /// Call once per frame. `hole` is the person, dilated (grey mask).
-    func update(frame: CIImage, coverage: Double, hole: CIImage?) {
+    /// Call once per frame. `hole` is the person, dilated (grey mask); `handsSeen` keeps an arm alone in frame out of the room.
+    func update(frame: CIImage, coverage: Double, hole: CIImage?, handsSeen: Bool = false) {
         frames += 1
+        let nobody = coverage < 0.005 && !handsSeen
         if calibrating {
-            capture(frame, nobody: coverage < 0.005)
+            capture(frame, nobody: nobody)
         } else if base != nil, coverage < 0.7 {
             if frames % 15 == 0 { align(frame, hole: hole) }
             if frames % 3 == 0 { matchLight(frame, hole: hole) }
+            learn(frame, hole: hole)
+            empty = nobody ? empty + 1 : 0
+            if empty == Plate.settle + Plate.average, let room { rebase(room) }   // the room is empty: shoot it again
         }
+    }
+
+    // MARK: learning the room continuously
+
+    /// Blends the live image into the room wherever nobody stands, nor stood a third of a second ago:
+    /// a frame where the segmentation misses the person cannot print them into the room.
+    private func learn(_ frame: CIImage, hole: CIImage?) {
+        guard buffers.count == 2, smallBuffers.count == 2 else { return }
+        let extent = CGRect(origin: .zero, size: size)
+        flip = 1 - flip
+        var near = (hole ?? CIImage(color: .black).cropped(to: extent)).transformed(by: CGAffineTransform(scaleX: 0.25, y: 0.25))
+        if let person {   // fades out over ten frames
+            let fading = person.applyingFilter("CIColorMatrix", parameters: ["inputBiasVector": CIVector(x: -0.1, y: -0.1, z: -0.1, w: 0)])
+            near = near.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: fading])
+        }
+        person = draw(near, into: smallBuffers[flip])
+        // the camera moved: move what was learnt behind the person with it, by whole pixels so it stays sharp
+        var old = room ?? base!
+        let move = CGPoint(x: shift.x.rounded() - applied.x, y: shift.y.rounded() - applied.y)
+        if move != .zero {
+            old = old.clampedToExtent().transformed(by: CGAffineTransform(translationX: move.x, y: move.y)).cropped(to: extent)
+            applied = CGPoint(x: applied.x + move.x, y: applied.y + move.y)
+        }
+        let r = Plate.rate
+        let weight = person!.transformed(by: CGAffineTransform(scaleX: 4, y: 4)).applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: -r, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: -r, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: -r, w: 0), "inputBiasVector": CIVector(x: r, y: r, z: r, w: 0)])
+        room = draw(frame.blended(over: old, mask: weight).cropped(to: extent), into: buffers[flip])
+    }
+
+    /// Nobody in frame for a while: what was learnt becomes the new reference, and is kept for next time.
+    private func rebase(_ image: CIImage) {
+        guard let bytes = render(image) else { return }
+        setBase(Data(bytes))
+    }
+
+    private func setBase(_ data: Data) {
+        try? data.write(to: url)
+        base = CIImage(bitmapData: data, bytesPerRow: Int(size.width) * 4, size: size, format: .BGRA8, colorSpace: nil)
+        room = nil
+        shift = .zero
+        applied = .zero
+        gain = nil
+        gainImage = nil
+        behindAge = nil
+        seenAt = seenAt.map { _ in Date().timeIntervalSince1970 }
+        seenGain = seenGain.map { _ in SIMD3(repeating: 1) }
+    }
+
+    private func draw(_ image: CIImage, into buffer: CVPixelBuffer) -> CIImage {
+        renderer.render(image, to: buffer, bounds: CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer)),
+                        colorSpace: nil)
+        return CIImage(cvPixelBuffer: buffer, options: [.colorSpace: NSNull()])
+    }
+
+    private static func buffer(_ width: Int, _ height: Int) -> CVPixelBuffer? {
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
+        return buffer
     }
 
     // MARK: calibration
@@ -88,12 +164,7 @@ final class Plate {
         vDSP.divide(sum, Float(Plate.average), result: &sum)
         var averaged = [UInt8](repeating: 0, count: sum.count)
         vDSP.convertElements(of: sum, to: &averaged, rounding: .towardNearestInteger)
-        let data = Data(averaged)
-        try? data.write(to: url)
-        base = CIImage(bitmapData: data, bytesPerRow: Int(size.width) * 4, size: size, format: .BGRA8, colorSpace: nil)
-        shift = .zero
-        gain = nil
-        gainImage = nil
+        setBase(Data(averaged))
         calibrating = false
         capturing = false
         sum = []
@@ -166,10 +237,23 @@ final class Plate {
             fresh = zip(old, fresh).map { $0 + ($1 - $0) * 0.35 }
         }
         gain = fresh
+        // the room is up to date where it is seen; behind the person, it only needs the light change since it was last seen there
+        let now = Date().timeIntervalSince1970
+        var oldest: Double?
+        for i in 0..<(w * h) {
+            if free[i].x < 0.02 {
+                seenGain[i] = fresh[i]
+                seenAt[i] = now
+            } else if free[i].x > 0.5 {
+                oldest = max(oldest ?? 0, now - seenAt[i])
+            }
+        }
+        behindAge = oldest
         var pixels = [Float](repeating: 1, count: w * h * 4)
         for row in 0..<h {
             for col in 0..<w {
-                let g = fresh[row * w + col], p = (row * w + col) * 4
+                let g = simd_clamp(fresh[row * w + col] / seenGain[row * w + col], SIMD3(repeating: 0.6), SIMD3(repeating: 1.6))
+                let p = (row * w + col) * 4
                 (pixels[p], pixels[p + 1], pixels[p + 2]) = (g.x, g.y, g.z)
             }
         }
