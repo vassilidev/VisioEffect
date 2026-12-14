@@ -13,6 +13,7 @@
 		235BFE6DABF63DA0B7EFB09A /* BagelFatOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */; };
 		2917EE9F0B81D9C0CC545788 /* Glitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792A13B774489C5ED056D818 /* Glitch.swift */; };
 		2F1E1175AAB50486367B2141 /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB0EEEC6C4823A5CA25EFA4 /* Autopilot.swift */; };
+		373B75E7E419FD0B666C4EE1 /* Placeholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F965541FA2379CB962257289 /* Placeholder.swift */; };
 		4B73756905B2939EAB97F55B /* Effect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBD7F6D6A2846384F891EF1 /* Effect.swift */; };
 		4DAF7826C02D4803F3F2232E /* Smoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB8A0E10B9C7275C348ACCB /* Smoke.swift */; };
 		5A5D334DD6425B788A6E3F3C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4337210058EC805C3AFD935B /* AppDelegate.swift */; };
@@ -37,6 +38,7 @@
 		D3279D639C363CC837731ED9 /* VirtualCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102EF273273C3F32DB524FE2 /* VirtualCamera.swift */; };
 		DB18934DCF88B6DAD5B21E49 /* Turn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E32C814D7374D310F2189A1 /* Turn.swift */; };
 		DBCABF34C9836ADD2F50A5FA /* Vanish.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA60D7E786EF7DF9683371C /* Vanish.swift */; };
+		E11EEB2B49439AD289EDED86 /* BagelFatOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */; };
 		E31B54D6ECCB4622EBE8AB80 /* ExtensionInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C58AB82299E6AE870BCE687 /* ExtensionInstaller.swift */; };
 		EB8061A204F42C4319CC2CC7 /* Canvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B799002419D4834A944BE3 /* Canvas.swift */; };
 		F9AE8F58FF828DF9895AA050 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6F3779AB586056E96EE69EE /* main.swift */; };
@@ -111,9 +113,10 @@
 		F3C80011304E3AA94F63BD92 /* VisioEffectTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisioEffectTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F424888210AA2AE585F2E8AD /* Freeze.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freeze.swift; sourceTree = "<group>"; };
 		F8B8FED0418AAB803C0148D5 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		F965541FA2379CB962257289 /* Placeholder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Placeholder.swift; sourceTree = "<group>"; };
 		F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagelFatOne-Regular.ttf"; sourceTree = "<group>"; };
 		FDA60D7E786EF7DF9683371C /* Vanish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vanish.swift; sourceTree = "<group>"; };
-		"TEMP_07912668-8F92-40CA-A6FC-56A3CE254752" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_CD4CF241-8DA1-4CEF-B863-824B3B526560" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -213,15 +216,16 @@
 				4956D9A768615005917439BD /* Camera.swift */,
 				3471A6B6638802335E828FCB /* Info.plist */,
 				D6F3779AB586056E96EE69EE /* main.swift */,
+				F965541FA2379CB962257289 /* Placeholder.swift */,
 				38E4A52DFD9854AB9A41714B /* VisioEffectCamera.entitlements */,
 			);
 			path = CameraExtension;
 			sourceTree = "<group>";
 		};
-		"TEMP_3A7A4979-D1D3-4FCF-BB8A-14D6F2576256" /* VisioEffect */ = {
+		"TEMP_FC5B3809-9F84-4C49-BADF-611AFC0C18D1" /* VisioEffect */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_07912668-8F92-40CA-A6FC-56A3CE254752" /* Config.xcconfig */,
+				"TEMP_CD4CF241-8DA1-4CEF-B863-824B3B526560" /* Config.xcconfig */,
 			);
 			path = VisioEffect;
 			sourceTree = "<group>";
@@ -234,6 +238,7 @@
 			buildConfigurationList = AB76207809360156FF7685F7 /* Build configuration list for PBXNativeTarget "VisioEffectCamera" */;
 			buildPhases = (
 				6B4CFD78D953B3F343619C5D /* Sources */,
+				D92A38991850B9343E5D6331 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -337,6 +342,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D92A38991850B9343E5D6331 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E11EEB2B49439AD289EDED86 /* BagelFatOne-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -345,6 +358,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5F85F6CDED2202F450FCE504 /* Camera.swift in Sources */,
+				373B75E7E419FD0B666C4EE1 /* Placeholder.swift in Sources */,
 				F9AE8F58FF828DF9895AA050 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -491,7 +505,7 @@
 		};
 		C5D3CE4209FE0C7BB41ED0F8 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_07912668-8F92-40CA-A6FC-56A3CE254752" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_CD4CF241-8DA1-4CEF-B863-824B3B526560" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -552,7 +566,7 @@
 		};
 		ED3E5F6D1A4A53CE09E7E769 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_07912668-8F92-40CA-A6FC-56A3CE254752" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_CD4CF241-8DA1-4CEF-B863-824B3B526560" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

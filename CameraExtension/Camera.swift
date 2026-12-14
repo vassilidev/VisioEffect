@@ -50,7 +50,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
     private var sink: Stream!
     private let queue = DispatchQueue(label: "VisioEffect.camera", qos: .userInteractive)
     private var timer: DispatchSourceTimer?
-    private var placeholder: CMSampleBuffer?
+    private var placeholders: [CMSampleBuffer] = []
     private var format: CMVideoFormatDescription!
     private var lastFrame: UInt64 = 0
     private var sinkClient: CMIOExtensionClient?
@@ -76,7 +76,8 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
         } catch {
             fatalError("VisioEffect camera: \(error)")
         }
-        placeholder = makePlaceholder()
+        let joke = Placeholder.jokes.randomElement()!
+        placeholders = Placeholder.bounce.indices.compactMap { makePlaceholder(joke, frame: $0) }
     }
 
     var availableProperties: Set<CMIOExtensionProperty> { [.deviceTransportType, .deviceModel, watchingProperty] }
@@ -126,7 +127,8 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
 
     private func sendPlaceholderIfIdle() {
         let now = mach_absolute_time()
-        guard let placeholder, nanoseconds(now - lastFrame) > 500_000_000 else { return }
+        guard !placeholders.isEmpty, nanoseconds(now - lastFrame) > 500_000_000 else { return }
+        let placeholder = placeholders[Int(nanoseconds(now) / 150_000_000) % placeholders.count]
         // a fresh timestamp each time: Chrome drops frames that repeat the previous one's
         var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps),
                                         presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
@@ -179,7 +181,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
 
     // MARK: placeholder
 
-    private func makePlaceholder() -> CMSampleBuffer? {
+    private func makePlaceholder(_ joke: (emoji: String, title: String, line: String), frame: Int) -> CMSampleBuffer? {
         var pixelBuffer: CVPixelBuffer?
         let attrs = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
         CVPixelBufferCreate(kCFAllocatorDefault, Int(width), Int(height), kCVPixelFormatType_32BGRA, attrs, &pixelBuffer)
@@ -189,10 +191,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                                bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
                                space: CGColorSpaceCreateDeviceRGB(),
                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
-            ctx.setFillColor(CGColor(red: 0.07, green: 0.08, blue: 0.11, alpha: 1))
-            ctx.fill(CGRect(x: 0, y: 0, width: Int(width), height: Int(height)))
-            drawCentered(ctx, "VisioEffect", size: 64, y: 380, white: 0.95)
-            drawCentered(ctx, "Ouvre l’app VisioEffect pour activer ta caméra", size: 30, y: 300, white: 0.6)
+            Placeholder.draw(ctx, width: CGFloat(width), height: CGFloat(height), joke: joke, frame: frame)
         }
         CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
         var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps), presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
@@ -201,15 +200,6 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                                            makeDataReadyCallback: nil, refcon: nil, formatDescription: format,
                                            sampleTiming: &timing, sampleBufferOut: &sample)
         return sample
-    }
-
-    private func drawCentered(_ ctx: CGContext, _ text: String, size: CGFloat, y: CGFloat, white: CGFloat) {
-        let font = CTFontCreateUIFontForLanguage(.system, size, nil)!
-        let attrs = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: CGColor(gray: white, alpha: 1)] as CFDictionary
-        let line = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, text as CFString, attrs)!)
-        let lineWidth = CTLineGetTypographicBounds(line, nil, nil, nil)
-        ctx.textPosition = CGPoint(x: (CGFloat(width) - lineWidth) / 2, y: y)
-        CTLineDraw(line, ctx)
     }
 }
 
