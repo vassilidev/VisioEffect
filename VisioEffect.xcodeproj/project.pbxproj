@@ -1,0 +1,663 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0BF71D8F437086B216B8B8FF /* VisioEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5758AB381376170C908B25C6 /* VisioEffectTests.swift */; };
+		18FD04CCEA4AA0EF7B4ED15B /* Gestures.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5F936344F0629A00A7E48AA0 /* Gestures.xcassets */; };
+		235BFE6DABF63DA0B7EFB09A /* BagelFatOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */; };
+		2917EE9F0B81D9C0CC545788 /* Glitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792A13B774489C5ED056D818 /* Glitch.swift */; };
+		2F1E1175AAB50486367B2141 /* Autopilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB0EEEC6C4823A5CA25EFA4 /* Autopilot.swift */; };
+		4B73756905B2939EAB97F55B /* Effect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBD7F6D6A2846384F891EF1 /* Effect.swift */; };
+		4DAF7826C02D4803F3F2232E /* Smoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB8A0E10B9C7275C348ACCB /* Smoke.swift */; };
+		5A5D334DD6425B788A6E3F3C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4337210058EC805C3AFD935B /* AppDelegate.swift */; };
+		5C91B375B453EE6C9A967294 /* Aura.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1220421BDF930F263FE3DA71 /* Aura.swift */; };
+		5CFD7E268CE7D99B14A3DCD3 /* VisioEffectCamera.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 426BBCE9E8BD1BCFE52E91F3 /* VisioEffectCamera.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5DEE618D6239293F6568A8B5 /* Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C8ED69D38B880AF913A44F /* Gestures.swift */; };
+		5F85F6CDED2202F450FCE504 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4956D9A768615005917439BD /* Camera.swift */; };
+		6598A0C7181A8445E707D4DB /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3D5B677C72F47B4B5C9563 /* MainView.swift */; };
+		666A74925340653A74E38956 /* Swirl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894776F7DDEE13DB9A579521 /* Swirl.swift */; };
+		6D425D7CAE063332FD4A288E /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = F22E9E8E78B3A88E948D38CD /* OFL.txt */; };
+		6F4A326B228816E216CA19B4 /* Freeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = F424888210AA2AE585F2E8AD /* Freeze.swift */; };
+		70C60B38141079EF59E9BCC4 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 3FF1D5F97DECD53FDC8A8F09 /* AppIcon.icns */; };
+		7443DF8E7BA9660C986EF7EE /* Dust.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70DD9C2CC49F564D565D9913 /* Dust.swift */; };
+		82DB69E7288281363C6E4725 /* GestureMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13FBEAE5408416959866EFBD /* GestureMemory.swift */; };
+		9CAC7C1CED0B6825D9E5788C /* FingerGun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27ED82DB5DF2A3F744E60137 /* FingerGun.swift */; };
+		A015ACB8BB127C43A9E51EB9 /* Tracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1906BCD0CDD80FF884137F3 /* Tracker.swift */; };
+		B79CD02306D059CD9A64A6BF /* Teleport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A6A39B3F4645AA6638AF87 /* Teleport.swift */; };
+		BEC9974B72A96DA5D6097E84 /* Plate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0B8588F9A332514F158FA5 /* Plate.swift */; };
+		CFA7310EFACE2D8DC2123D4F /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B8FED0418AAB803C0148D5 /* Engine.swift */; };
+		D3279D639C363CC837731ED9 /* VirtualCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102EF273273C3F32DB524FE2 /* VirtualCamera.swift */; };
+		DBCABF34C9836ADD2F50A5FA /* Vanish.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA60D7E786EF7DF9683371C /* Vanish.swift */; };
+		E31B54D6ECCB4622EBE8AB80 /* ExtensionInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C58AB82299E6AE870BCE687 /* ExtensionInstaller.swift */; };
+		EB8061A204F42C4319CC2CC7 /* Canvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B799002419D4834A944BE3 /* Canvas.swift */; };
+		F9AE8F58FF828DF9895AA050 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6F3779AB586056E96EE69EE /* main.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1A8B957917B51DAE840217FE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5C5419AB1955CE87256D8383 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9113A795CECDB0BEA0F11606;
+			remoteInfo = VisioEffect;
+		};
+		D5634DCF4C2923E3977A7F35 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5C5419AB1955CE87256D8383 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 245581A72CEFFB30B13553BA;
+			remoteInfo = VisioEffectCamera;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		70B65DFA4D05431CC80892C0 /* Embed System Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(SYSTEM_EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				5CFD7E268CE7D99B14A3DCD3 /* VisioEffectCamera.systemextension in Embed System Extensions */,
+			);
+			name = "Embed System Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0B3D5B677C72F47B4B5C9563 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		102EF273273C3F32DB524FE2 /* VirtualCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCamera.swift; sourceTree = "<group>"; };
+		1220421BDF930F263FE3DA71 /* Aura.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aura.swift; sourceTree = "<group>"; };
+		13FBEAE5408416959866EFBD /* GestureMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureMemory.swift; sourceTree = "<group>"; };
+		1FBD7F6D6A2846384F891EF1 /* Effect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effect.swift; sourceTree = "<group>"; };
+		27ED82DB5DF2A3F744E60137 /* FingerGun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FingerGun.swift; sourceTree = "<group>"; };
+		3471A6B6638802335E828FCB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		38E4A52DFD9854AB9A41714B /* VisioEffectCamera.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VisioEffectCamera.entitlements; sourceTree = "<group>"; };
+		3B1F4CD136EE72AA1552668A /* VisioEffect.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VisioEffect.entitlements; sourceTree = "<group>"; };
+		3D0B8588F9A332514F158FA5 /* Plate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plate.swift; sourceTree = "<group>"; };
+		3FF1D5F97DECD53FDC8A8F09 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		426BBCE9E8BD1BCFE52E91F3 /* VisioEffectCamera.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = VisioEffectCamera.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
+		4337210058EC805C3AFD935B /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		440336FA51F8286F2AB56E9E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4956D9A768615005917439BD /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
+		4C58AB82299E6AE870BCE687 /* ExtensionInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionInstaller.swift; sourceTree = "<group>"; };
+		56A6A39B3F4645AA6638AF87 /* Teleport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Teleport.swift; sourceTree = "<group>"; };
+		5758AB381376170C908B25C6 /* VisioEffectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisioEffectTests.swift; sourceTree = "<group>"; };
+		5F936344F0629A00A7E48AA0 /* Gestures.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Gestures.xcassets; sourceTree = "<group>"; };
+		6EB0EEEC6C4823A5CA25EFA4 /* Autopilot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Autopilot.swift; sourceTree = "<group>"; };
+		70DD9C2CC49F564D565D9913 /* Dust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dust.swift; sourceTree = "<group>"; };
+		71C8ED69D38B880AF913A44F /* Gestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gestures.swift; sourceTree = "<group>"; };
+		792A13B774489C5ED056D818 /* Glitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glitch.swift; sourceTree = "<group>"; };
+		894776F7DDEE13DB9A579521 /* Swirl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swirl.swift; sourceTree = "<group>"; };
+		98B799002419D4834A944BE3 /* Canvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Canvas.swift; sourceTree = "<group>"; };
+		BBB8A0E10B9C7275C348ACCB /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+		C1906BCD0CDD80FF884137F3 /* Tracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tracker.swift; sourceTree = "<group>"; };
+		D6F3779AB586056E96EE69EE /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		EE7ECA75AEC80CEB109610D1 /* VisioEffect.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VisioEffect.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F22E9E8E78B3A88E948D38CD /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		F3C80011304E3AA94F63BD92 /* VisioEffectTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisioEffectTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F424888210AA2AE585F2E8AD /* Freeze.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freeze.swift; sourceTree = "<group>"; };
+		F8B8FED0418AAB803C0148D5 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagelFatOne-Regular.ttf"; sourceTree = "<group>"; };
+		FDA60D7E786EF7DF9683371C /* Vanish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vanish.swift; sourceTree = "<group>"; };
+		"TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1D89020767E1C117BAAC9CE0 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3FF1D5F97DECD53FDC8A8F09 /* AppIcon.icns */,
+				5F936344F0629A00A7E48AA0 /* Gestures.xcassets */,
+				D20E33D9B0E03B134191AE3A /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		35EF53128B9BC5BCB88B82E3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4337210058EC805C3AFD935B /* AppDelegate.swift */,
+				98B799002419D4834A944BE3 /* Canvas.swift */,
+				1FBD7F6D6A2846384F891EF1 /* Effect.swift */,
+				F8B8FED0418AAB803C0148D5 /* Engine.swift */,
+				4C58AB82299E6AE870BCE687 /* ExtensionInstaller.swift */,
+				13FBEAE5408416959866EFBD /* GestureMemory.swift */,
+				71C8ED69D38B880AF913A44F /* Gestures.swift */,
+				440336FA51F8286F2AB56E9E /* Info.plist */,
+				0B3D5B677C72F47B4B5C9563 /* MainView.swift */,
+				3D0B8588F9A332514F158FA5 /* Plate.swift */,
+				C1906BCD0CDD80FF884137F3 /* Tracker.swift */,
+				102EF273273C3F32DB524FE2 /* VirtualCamera.swift */,
+				3B1F4CD136EE72AA1552668A /* VisioEffect.entitlements */,
+				A60581ABA048071E4F46EA9B /* Effects */,
+				1D89020767E1C117BAAC9CE0 /* Resources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		413BB3EC43E1128B029F92C1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EE7ECA75AEC80CEB109610D1 /* VisioEffect.app */,
+				426BBCE9E8BD1BCFE52E91F3 /* VisioEffectCamera.systemextension */,
+				F3C80011304E3AA94F63BD92 /* VisioEffectTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8B6A09E45DFE1C166493DDB3 = {
+			isa = PBXGroup;
+			children = (
+				35EF53128B9BC5BCB88B82E3 /* App */,
+				FC3E857B3D51AB76947C18C0 /* CameraExtension */,
+				CACD652DD36C693ECC14B1B4 /* Tests */,
+				413BB3EC43E1128B029F92C1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A60581ABA048071E4F46EA9B /* Effects */ = {
+			isa = PBXGroup;
+			children = (
+				1220421BDF930F263FE3DA71 /* Aura.swift */,
+				6EB0EEEC6C4823A5CA25EFA4 /* Autopilot.swift */,
+				70DD9C2CC49F564D565D9913 /* Dust.swift */,
+				27ED82DB5DF2A3F744E60137 /* FingerGun.swift */,
+				F424888210AA2AE585F2E8AD /* Freeze.swift */,
+				792A13B774489C5ED056D818 /* Glitch.swift */,
+				BBB8A0E10B9C7275C348ACCB /* Smoke.swift */,
+				894776F7DDEE13DB9A579521 /* Swirl.swift */,
+				56A6A39B3F4645AA6638AF87 /* Teleport.swift */,
+				FDA60D7E786EF7DF9683371C /* Vanish.swift */,
+			);
+			path = Effects;
+			sourceTree = "<group>";
+		};
+		CACD652DD36C693ECC14B1B4 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				5758AB381376170C908B25C6 /* VisioEffectTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		D20E33D9B0E03B134191AE3A /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */,
+				F22E9E8E78B3A88E948D38CD /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		FC3E857B3D51AB76947C18C0 /* CameraExtension */ = {
+			isa = PBXGroup;
+			children = (
+				4956D9A768615005917439BD /* Camera.swift */,
+				3471A6B6638802335E828FCB /* Info.plist */,
+				D6F3779AB586056E96EE69EE /* main.swift */,
+				38E4A52DFD9854AB9A41714B /* VisioEffectCamera.entitlements */,
+			);
+			path = CameraExtension;
+			sourceTree = "<group>";
+		};
+		"TEMP_6898A3D7-21A0-40F8-81FC-E2CAB13D3263" /* VisioEffect */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */,
+			);
+			path = VisioEffect;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		245581A72CEFFB30B13553BA /* VisioEffectCamera */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB76207809360156FF7685F7 /* Build configuration list for PBXNativeTarget "VisioEffectCamera" */;
+			buildPhases = (
+				6B4CFD78D953B3F343619C5D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VisioEffectCamera;
+			packageProductDependencies = (
+			);
+			productName = VisioEffectCamera;
+			productReference = 426BBCE9E8BD1BCFE52E91F3 /* VisioEffectCamera.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
+		9113A795CECDB0BEA0F11606 /* VisioEffect */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B68977C4A099A5AE6F8884A4 /* Build configuration list for PBXNativeTarget "VisioEffect" */;
+			buildPhases = (
+				93DA40BB3C94DB51F72D5486 /* Sources */,
+				B9FEDD46AAD90C629E6E11F1 /* Resources */,
+				70B65DFA4D05431CC80892C0 /* Embed System Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BC68B19897F55CA76DC53BA9 /* PBXTargetDependency */,
+			);
+			name = VisioEffect;
+			packageProductDependencies = (
+			);
+			productName = VisioEffect;
+			productReference = EE7ECA75AEC80CEB109610D1 /* VisioEffect.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A3300672B1AD31B88110EFF0 /* VisioEffectTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DDAAD29018EA201F8CD53EE0 /* Build configuration list for PBXNativeTarget "VisioEffectTests" */;
+			buildPhases = (
+				82DE218361DAAC84B9CC2DE1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7832E4FF5E8C5354E68B369B /* PBXTargetDependency */,
+			);
+			name = VisioEffectTests;
+			packageProductDependencies = (
+			);
+			productName = VisioEffectTests;
+			productReference = F3C80011304E3AA94F63BD92 /* VisioEffectTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5C5419AB1955CE87256D8383 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					245581A72CEFFB30B13553BA = {
+						ProvisioningStyle = Automatic;
+					};
+					9113A795CECDB0BEA0F11606 = {
+						ProvisioningStyle = Automatic;
+					};
+					A3300672B1AD31B88110EFF0 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C89C8518532C1567B242145E /* Build configuration list for PBXProject "VisioEffect" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8B6A09E45DFE1C166493DDB3;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 413BB3EC43E1128B029F92C1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9113A795CECDB0BEA0F11606 /* VisioEffect */,
+				245581A72CEFFB30B13553BA /* VisioEffectCamera */,
+				A3300672B1AD31B88110EFF0 /* VisioEffectTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B9FEDD46AAD90C629E6E11F1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70C60B38141079EF59E9BCC4 /* AppIcon.icns in Resources */,
+				235BFE6DABF63DA0B7EFB09A /* BagelFatOne-Regular.ttf in Resources */,
+				18FD04CCEA4AA0EF7B4ED15B /* Gestures.xcassets in Resources */,
+				6D425D7CAE063332FD4A288E /* OFL.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6B4CFD78D953B3F343619C5D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F85F6CDED2202F450FCE504 /* Camera.swift in Sources */,
+				F9AE8F58FF828DF9895AA050 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82DE218361DAAC84B9CC2DE1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0BF71D8F437086B216B8B8FF /* VisioEffectTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		93DA40BB3C94DB51F72D5486 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A5D334DD6425B788A6E3F3C /* AppDelegate.swift in Sources */,
+				5C91B375B453EE6C9A967294 /* Aura.swift in Sources */,
+				2F1E1175AAB50486367B2141 /* Autopilot.swift in Sources */,
+				EB8061A204F42C4319CC2CC7 /* Canvas.swift in Sources */,
+				7443DF8E7BA9660C986EF7EE /* Dust.swift in Sources */,
+				4B73756905B2939EAB97F55B /* Effect.swift in Sources */,
+				CFA7310EFACE2D8DC2123D4F /* Engine.swift in Sources */,
+				E31B54D6ECCB4622EBE8AB80 /* ExtensionInstaller.swift in Sources */,
+				9CAC7C1CED0B6825D9E5788C /* FingerGun.swift in Sources */,
+				6F4A326B228816E216CA19B4 /* Freeze.swift in Sources */,
+				82DB69E7288281363C6E4725 /* GestureMemory.swift in Sources */,
+				5DEE618D6239293F6568A8B5 /* Gestures.swift in Sources */,
+				2917EE9F0B81D9C0CC545788 /* Glitch.swift in Sources */,
+				6598A0C7181A8445E707D4DB /* MainView.swift in Sources */,
+				BEC9974B72A96DA5D6097E84 /* Plate.swift in Sources */,
+				4DAF7826C02D4803F3F2232E /* Smoke.swift in Sources */,
+				666A74925340653A74E38956 /* Swirl.swift in Sources */,
+				B79CD02306D059CD9A64A6BF /* Teleport.swift in Sources */,
+				A015ACB8BB127C43A9E51EB9 /* Tracker.swift in Sources */,
+				DBCABF34C9836ADD2F50A5FA /* Vanish.swift in Sources */,
+				D3279D639C363CC837731ED9 /* VirtualCamera.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7832E4FF5E8C5354E68B369B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9113A795CECDB0BEA0F11606 /* VisioEffect */;
+			targetProxy = 1A8B957917B51DAE840217FE /* PBXContainerItemProxy */;
+		};
+		BC68B19897F55CA76DC53BA9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 245581A72CEFFB30B13553BA /* VisioEffectCamera */;
+			targetProxy = D5634DCF4C2923E3977A7F35 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		06328C32768CC976CA0B64B0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/VisioEffect.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID)";
+				PRODUCT_NAME = VisioEffect;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		37E0570C695D9C180B796F54 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/VisioEffect.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID)";
+				PRODUCT_NAME = VisioEffect;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		7509D8F80276532900927B7D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID).tests";
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VisioEffect.app/Contents/MacOS/VisioEffect";
+			};
+			name = Release;
+		};
+		8CE14DFE8C85A930857B41C2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID).tests";
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VisioEffect.app/Contents/MacOS/VisioEffect";
+			};
+			name = Debug;
+		};
+		928B2975BE541A978237FEB8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CameraExtension/VisioEffectCamera.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = CameraExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID).camera";
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		C5D3CE4209FE0C7BB41ED0F8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		ED3E5F6D1A4A53CE09E7E769 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_0E41A2A1-63DC-4E10-B5DD-45DCFCEA382B" /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F560B226E5CF84EB32B59F67 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CameraExtension/VisioEffectCamera.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = CameraExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISIO_ID).camera";
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AB76207809360156FF7685F7 /* Build configuration list for PBXNativeTarget "VisioEffectCamera" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F560B226E5CF84EB32B59F67 /* Debug */,
+				928B2975BE541A978237FEB8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B68977C4A099A5AE6F8884A4 /* Build configuration list for PBXNativeTarget "VisioEffect" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06328C32768CC976CA0B64B0 /* Debug */,
+				37E0570C695D9C180B796F54 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C89C8518532C1567B242145E /* Build configuration list for PBXProject "VisioEffect" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ED3E5F6D1A4A53CE09E7E769 /* Debug */,
+				C5D3CE4209FE0C7BB41ED0F8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DDAAD29018EA201F8CD53EE0 /* Build configuration list for PBXNativeTarget "VisioEffectTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8CE14DFE8C85A930857B41C2 /* Debug */,
+				7509D8F80276532900927B7D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5C5419AB1955CE87256D8383 /* Project object */;
+}

@@ -1,0 +1,264 @@
+// The "VisioEffect" camera that Meet, Zoom or Teams see.
+// The app pushes its frames into a sink stream; they are forwarded to the source stream that calls read.
+// While no frame arrives (app closed), callers get a placeholder.
+// A custom device property ('watc') tells the app whether a call is reading the camera,
+// so the app only turns the real webcam on when needed.
+import CoreGraphics
+import CoreMediaIO
+import CoreText
+import Foundation
+import IOKit.audio
+
+let width: Int32 = 1280, height: Int32 = 720, fps: Int32 = 30
+let watchingProperty = CMIOExtensionProperty(rawValue: "4cc_watc_glob_0000")
+
+final class CameraProvider: NSObject, CMIOExtensionProviderSource {
+    private(set) var provider: CMIOExtensionProvider!
+    private var device: CameraDevice!
+
+    override init() {
+        super.init()
+        provider = CMIOExtensionProvider(source: self, clientQueue: nil)
+        device = CameraDevice()
+        do {
+            try provider.addDevice(device.device)
+        } catch {
+            fatalError("VisioEffect camera: \(error)")
+        }
+    }
+
+    func connect(to client: CMIOExtensionClient) throws {}
+    func disconnect(from client: CMIOExtensionClient) {}
+
+    var availableProperties: Set<CMIOExtensionProperty> { [.providerManufacturer] }
+
+    func providerProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionProviderProperties {
+        let props = CMIOExtensionProviderProperties(dictionary: [:])
+        if properties.contains(.providerManufacturer) { props.manufacturer = "VisioEffect" }
+        return props
+    }
+
+    func setProviderProperties(_ providerProperties: CMIOExtensionProviderProperties) throws {}
+}
+
+final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
+    private(set) var device: CMIOExtensionDevice!
+    private var source: Stream!
+    private var sink: Stream!
+    private let queue = DispatchQueue(label: "VisioEffect.camera", qos: .userInteractive)
+    private var timer: DispatchSourceTimer?
+    private var placeholder: CMSampleBuffer?
+    private var format: CMVideoFormatDescription!
+    private var lastFrame: UInt64 = 0
+    private var sinkClient: CMIOExtensionClient?
+    private var sinking = false
+    private(set) var watching = false
+
+    override init() {
+        super.init()
+        device = CMIOExtensionDevice(localizedName: "VisioEffect", deviceID: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E5F")!,
+                                     legacyDeviceID: nil, source: self)
+        CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault, codecType: kCVPixelFormatType_32BGRA,
+                                       width: width, height: height, extensions: nil, formatDescriptionOut: &format)
+        let duration = CMTime(value: 1, timescale: fps)
+        let streamFormat = CMIOExtensionStreamFormat(formatDescription: format, maxFrameDuration: duration,
+                                                     minFrameDuration: duration, validFrameDurations: nil)
+        source = Stream(name: "VisioEffect", id: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E60")!,
+                        direction: .source, format: streamFormat, owner: self)
+        sink = Stream(name: "VisioEffect.sink", id: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E61")!,
+                      direction: .sink, format: streamFormat, owner: self)
+        do {
+            try device.addStream(source.stream)
+            try device.addStream(sink.stream)
+        } catch {
+            fatalError("VisioEffect camera: \(error)")
+        }
+        placeholder = makePlaceholder()
+    }
+
+    var availableProperties: Set<CMIOExtensionProperty> { [.deviceTransportType, .deviceModel, watchingProperty] }
+
+    func deviceProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionDeviceProperties {
+        let props = CMIOExtensionDeviceProperties(dictionary: [:])
+        if properties.contains(.deviceTransportType) { props.transportType = kIOAudioDeviceTransportTypeVirtual }
+        if properties.contains(.deviceModel) { props.model = "VisioEffect" }
+        if properties.contains(watchingProperty) {
+            props.setPropertyState(watchingState, forProperty: watchingProperty)
+        }
+        return props
+    }
+
+    func setDeviceProperties(_ deviceProperties: CMIOExtensionDeviceProperties) throws {}
+
+    // MARK: source: what calls read
+
+    func startSource() {
+        queue.async { [self] in
+            watching = true
+            notifyWatching()
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now(), repeating: 1.0 / Double(fps))
+            timer.setEventHandler { [weak self] in self?.sendPlaceholderIfIdle() }
+            timer.resume()
+            self.timer = timer
+        }
+    }
+
+    func stopSource() {
+        queue.async { [self] in
+            watching = false
+            notifyWatching()
+            timer?.cancel()
+            timer = nil
+        }
+    }
+
+    private var watchingState: CMIOExtensionPropertyState<AnyObject> {
+        CMIOExtensionPropertyState<AnyObject>(value: (watching ? "1" : "0") as NSString)
+    }
+
+    private func notifyWatching() {
+        device.notifyPropertiesChanged([watchingProperty: watchingState])
+    }
+
+    private func sendPlaceholderIfIdle() {
+        let now = mach_absolute_time()
+        guard let placeholder, nanoseconds(now - lastFrame) > 500_000_000 else { return }
+        source.stream.send(placeholder, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
+    }
+
+    // MARK: sink: what the app pushes
+
+    func authorizeSink(_ client: CMIOExtensionClient) {
+        queue.async { [self] in sinkClient = client }
+    }
+
+    func startSink() {
+        queue.async { [self] in
+            guard let client = sinkClient else { return }
+            sinking = true
+            consume(from: client)
+        }
+    }
+
+    func stopSink() {
+        queue.async { [self] in sinking = false }
+    }
+
+    private func consume(from client: CMIOExtensionClient) {
+        guard sinking else { return }
+        sink.stream.consumeSampleBuffer(from: client) { [weak self] buffer, sequence, _, _, _ in
+            guard let self else { return }
+            self.queue.async {
+                if let buffer {
+                    let now = mach_absolute_time()
+                    self.lastFrame = now
+                    if self.watching {
+                        self.source.stream.send(buffer, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
+                    }
+                    self.sink.stream.notifyScheduledOutputChanged(
+                        CMIOExtensionScheduledOutput(sequenceNumber: sequence, hostTimeInNanoseconds: nanoseconds(now)))
+                    self.consume(from: client)
+                } else {
+                    // nothing queued yet: poll again shortly instead of spinning
+                    self.queue.asyncAfter(deadline: .now() + .milliseconds(5)) { self.consume(from: client) }
+                }
+            }
+        }
+    }
+
+    // MARK: placeholder
+
+    private func makePlaceholder() -> CMSampleBuffer? {
+        var pixelBuffer: CVPixelBuffer?
+        let attrs = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
+        CVPixelBufferCreate(kCFAllocatorDefault, Int(width), Int(height), kCVPixelFormatType_32BGRA, attrs, &pixelBuffer)
+        guard let pixelBuffer else { return nil }
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        if let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pixelBuffer), width: Int(width), height: Int(height),
+                               bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                               space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
+            ctx.setFillColor(CGColor(red: 0.07, green: 0.08, blue: 0.11, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: Int(width), height: Int(height)))
+            drawCentered(ctx, "VisioEffect", size: 64, y: 380, white: 0.95)
+            drawCentered(ctx, "Ouvre l’app VisioEffect pour activer ta caméra", size: 30, y: 300, white: 0.6)
+        }
+        CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
+        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps), presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
+        var sample: CMSampleBuffer?
+        CMSampleBufferCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: pixelBuffer, dataReady: true,
+                                           makeDataReadyCallback: nil, refcon: nil, formatDescription: format,
+                                           sampleTiming: &timing, sampleBufferOut: &sample)
+        return sample
+    }
+
+    private func drawCentered(_ ctx: CGContext, _ text: String, size: CGFloat, y: CGFloat, white: CGFloat) {
+        let font = CTFontCreateUIFontForLanguage(.system, size, nil)!
+        let attrs = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: CGColor(gray: white, alpha: 1)] as CFDictionary
+        let line = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, text as CFString, attrs)!)
+        let lineWidth = CTLineGetTypographicBounds(line, nil, nil, nil)
+        ctx.textPosition = CGPoint(x: (CGFloat(width) - lineWidth) / 2, y: y)
+        CTLineDraw(line, ctx)
+    }
+}
+
+final class Stream: NSObject, CMIOExtensionStreamSource {
+    private(set) var stream: CMIOExtensionStream!
+    private let format: CMIOExtensionStreamFormat
+    private unowned let owner: CameraDevice
+    private let direction: CMIOExtensionStream.Direction
+
+    init(name: String, id: UUID, direction: CMIOExtensionStream.Direction, format: CMIOExtensionStreamFormat, owner: CameraDevice) {
+        self.format = format
+        self.owner = owner
+        self.direction = direction
+        super.init()
+        stream = CMIOExtensionStream(localizedName: name, streamID: id, direction: direction, clockType: .hostTime, source: self)
+    }
+
+    var formats: [CMIOExtensionStreamFormat] { [format] }
+
+    var availableProperties: Set<CMIOExtensionProperty> {
+        var props: Set<CMIOExtensionProperty> = [.streamActiveFormatIndex, .streamFrameDuration]
+        if direction == .sink {
+            props.formUnion([.streamSinkBufferQueueSize, .streamSinkBuffersRequiredForStartup,
+                             .streamSinkBufferUnderrunCount, .streamSinkEndOfData])
+        }
+        return props
+    }
+
+    func streamProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionStreamProperties {
+        let props = CMIOExtensionStreamProperties(dictionary: [:])
+        if properties.contains(.streamActiveFormatIndex) { props.activeFormatIndex = 0 }
+        if properties.contains(.streamFrameDuration) { props.frameDuration = CMTime(value: 1, timescale: fps) }
+        if properties.contains(.streamSinkBufferQueueSize) { props.sinkBufferQueueSize = 1 }
+        if properties.contains(.streamSinkBuffersRequiredForStartup) { props.sinkBuffersRequiredForStartup = 1 }
+        return props
+    }
+
+    func setStreamProperties(_ streamProperties: CMIOExtensionStreamProperties) throws {}
+
+    func authorizedToStartStream(for client: CMIOExtensionClient) -> Bool {
+        if direction == .sink { owner.authorizeSink(client) }
+        return true
+    }
+
+    func startStream() throws {
+        direction == .source ? owner.startSource() : owner.startSink()
+    }
+
+    func stopStream() throws {
+        direction == .source ? owner.stopSource() : owner.stopSink()
+    }
+}
+
+private var timebase: mach_timebase_info_data_t = {
+    var info = mach_timebase_info_data_t()
+    mach_timebase_info(&info)
+    return info
+}()
+
+func nanoseconds(_ ticks: UInt64) -> UInt64 {
+    ticks * UInt64(timebase.numer) / UInt64(timebase.denom)
+}

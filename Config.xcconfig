@@ -1,0 +1,4 @@
+// Who signs the app and under which identifier. install.sh writes yours into Local.xcconfig.
+VISIO_ID = com.example.visioeffect
+CURRENT_PROJECT_VERSION = 1
+#include? "Local.xcconfig"

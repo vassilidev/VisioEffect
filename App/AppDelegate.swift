@@ -1,0 +1,134 @@
+import AppKit
+import SwiftUI
+
+@main
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+    private let engine = Engine()
+    private var statusItem: NSStatusItem!
+    private var window: NSWindow?
+
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {   // unit tests: no camera, no window
+            app.delegate = delegate
+        }
+        app.run()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = mainMenu()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: "VisioEffect")
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        engine.begin()
+        if !launchedAtLogin { showWindow() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        engine.end()
+    }
+
+    private var launchedAtLogin: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.eventID == kAEOpenApplication
+            && event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    // MARK: window
+
+    @objc func showWindow() {
+        if window == nil {
+            let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+            window.title = "VisioEffect"
+            window.appearance = NSAppearance(named: .aqua)   // the website's light look, whatever the system's
+            window.titlebarAppearsTransparent = true
+            window.backgroundColor = NSColor(Theme.pink)
+            window.contentView = NSHostingView(rootView: MainView(engine: engine))
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.center()
+            window.setFrameAutosaveName("VisioEffect")
+            self.window = window
+        }
+        NSApp.setActivationPolicy(.regular)   // Dock icon and menu bar while the window is open
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        engine.previewOpen = true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        engine.previewOpen = false
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    // MARK: menu bar
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let status: String = {
+            switch engine.status {
+            case .live: return "En visio · effets actifs"
+            case .preview: return "Aperçu ouvert"
+            case .idle: return "En veille · webcam éteinte"
+            case .starting: return "Démarrage…"
+            default: return "Action requise : ouvre VisioEffect"
+            }
+        }()
+        menu.addItem(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
+        menu.addItem(item("Ouvrir VisioEffect…", #selector(showWindow)))
+        menu.addItem(.separator())
+        // checkboxes inside the items: clicking one leaves the menu open, to switch several effects in a row
+        for (index, slot) in engine.slots.enumerated() {
+            let box = NSButton(checkboxWithTitle: slot.effect.name, target: self, action: #selector(toggleEffect(_:)))
+            box.state = slot.enabled ? .on : .off
+            box.tag = index
+            box.sizeToFit()
+            box.frame.origin = NSPoint(x: 14, y: 3)
+            let row = NSView(frame: NSRect(x: 0, y: 0, width: box.fittingSize.width + 28, height: box.fittingSize.height + 6))
+            row.addSubview(box)
+            let entry = NSMenuItem()
+            entry.view = row
+            menu.addItem(entry)
+        }
+        menu.addItem(.separator())
+        menu.addItem(item("Calibrer le décor", #selector(calibrate)))
+        menu.addItem(.separator())
+        menu.addItem(item("Quitter VisioEffect", #selector(NSApplication.terminate(_:)), key: "q"))
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self
+        return item
+    }
+
+    @objc private func toggleEffect(_ sender: NSButton) {
+        engine.slots[sender.tag].enabled = sender.state == .on
+    }
+
+    @objc private func calibrate() {
+        showWindow()
+        engine.calibrate()
+    }
+
+    private func mainMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let app = NSMenu()
+        app.addItem(withTitle: "Masquer VisioEffect", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Quitter VisioEffect", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = app
+        return main
+    }
+}
