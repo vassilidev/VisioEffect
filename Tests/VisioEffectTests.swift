@@ -10,6 +10,7 @@ final class GestureTests: XCTestCase {
 
     override func setUp() {
         GestureMemory.shared = GestureMemory(file: memoryFile)   // not the user's own calibration
+        Motion.shared = Motion()
     }
 
     override func tearDown() {
@@ -58,6 +59,42 @@ final class GestureTests: XCTestCase {
         let ctx = FrameContext(frame: frame, observation: observation, plate: Plate(camera: "tests", size: size, renderer: CIContext()),
                                canvas: Canvas(size: size), t: 0, dt: 0)
         return Gesture.allCases.filter { $0.detect(ctx) != nil }
+    }
+
+    /// Feeds hand positions at 20 per second, as Vision would, and tells which moving gestures fire at the end.
+    private func moved(seconds: Double, _ hands: (Double) -> [Hand]) -> [Gesture] {
+        let size = CGSize(width: 1280, height: 720)
+        Motion.shared = Motion()
+        var t = 0.0
+        while t <= seconds {
+            Motion.shared.add(hands(t), at: t)
+            t += 0.05
+        }
+        let frame = CIImage(color: .gray).cropped(to: CGRect(origin: .zero, size: size))
+        let observation = Observation(mask: nil, coverage: 0, person: nil, hands: hands(seconds), face: face)
+        let ctx = FrameContext(frame: frame, observation: observation, plate: Plate(camera: "tests", size: size, renderer: CIContext()),
+                               canvas: Canvas(size: size), t: seconds, dt: 0)
+        return [Gesture.swipe, .roll].filter { $0.detect(ctx) != nil }
+    }
+
+    func testMovingGestures() {
+        let open = Set(["index", "middle", "ring", "little"])
+        let quick = moved(seconds: 0.4) { [hand(wrist: CGPoint(x: 300 + 1500 * $0, y: 300), extended: open)] }
+        XCTAssertEqual(quick, [.swipe])
+        let slow = moved(seconds: 1.5) { [hand(wrist: CGPoint(x: 300 + 400 * $0, y: 300), extended: open)] }
+        XCTAssertEqual(slow, [], "a hand drifting across is not a swipe")
+        let up = moved(seconds: 0.4) { [hand(wrist: CGPoint(x: 600, y: 100 + 1200 * $0), extended: open)] }
+        XCTAssertEqual(up, [], "raising a hand is not a swipe")
+
+        let rolling = moved(seconds: 1.2) { t in
+            let dy = 60 * sin(2 * .pi * 2.5 * t)
+            return [self.hand(wrist: CGPoint(x: 560, y: 200 + dy), extended: []), self.hand(wrist: CGPoint(x: 680, y: 200 - dy), extended: [])]
+        }
+        XCTAssertEqual(rolling, [.roll])
+        let still = moved(seconds: 1.2) { _ in
+            [self.hand(wrist: CGPoint(x: 560, y: 260), extended: []), self.hand(wrist: CGPoint(x: 680, y: 200), extended: [])]
+        }
+        XCTAssertEqual(still, [], "two fists held still are not a roll")
     }
 
     func testEachPoseIsExactlyOneGesture() {
