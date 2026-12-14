@@ -39,7 +39,7 @@ final class EffectSlot: ObservableObject, Identifiable {
 }
 
 final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
-    enum Status: Equatable { case starting, needsExtension, extensionFailed(String), noWebcam, webcamDenied, idle, live, preview }
+    enum Status: Equatable { case starting, needsExtension, needsRestart, extensionFailed(String), noWebcam, webcamDenied, idle, live, preview }
 
     static let size = CGSize(width: 1280, height: 720)
     static let hold = 0.4, cooldown = 1.0   // seconds a gesture must be held / minimum gap between two triggers
@@ -177,9 +177,15 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
 
     /// macOS never shows a running app a camera allowed after it started (first install, update): start afresh.
+    /// Still unseen right after that: the new camera only runs once the Mac restarts.
     private func relaunchIfCameraUnseen() {
+        guard !watcher.isInstalled else { return }
         let now = Date().timeIntervalSince1970
-        guard !watcher.isInstalled, now - UserDefaults.standard.double(forKey: "cameraRelaunch") > 300 else { return }
+        if now - UserDefaults.standard.double(forKey: "cameraRelaunch") < 300 {
+            installState = .needsRestart
+            tick()
+            return
+        }
         UserDefaults.standard.set(now, forKey: "cameraRelaunch")
         Updater.relaunch()
     }
@@ -230,6 +236,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
 
         switch installState {
         case .needsApproval: status = .needsExtension
+        case .needsRestart: status = .needsRestart
         case .failed(let message) where !watcher.isInstalled: status = .extensionFailed(message)
         default:
             if webcams.isEmpty { status = .noWebcam }

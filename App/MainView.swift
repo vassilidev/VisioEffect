@@ -160,6 +160,8 @@ struct MainView: View {
         case .needsExtension:
             return ("Autorise la caméra VisioEffect : Réglages Système → Général → Ouverture et extensions → Extensions de caméra, puis active VisioEffect.",
                     "Ouvrir les Réglages", URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"))
+        case .needsRestart:
+            return ("La caméra VisioEffect a été mise à jour : redémarre ton Mac pour qu’elle marche à nouveau.", nil, nil)
         case .extensionFailed where !Bundle.main.bundlePath.hasPrefix("/Applications/"):
             return ("Cette copie de VisioEffect n’est pas dans le dossier Applications, la caméra ne peut donc pas s’installer. Glisse VisioEffect dans Applications et ouvre-la depuis là.", nil, nil)
         case .extensionFailed(let message):

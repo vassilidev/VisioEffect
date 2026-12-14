@@ -10,6 +10,9 @@ import Foundation
 import IOKit.audio
 
 let width: Int32 = 1280, height: Int32 = 720, fps: Int32 = 30
+// Announced at 60 fps: macOS only adds its own video effects (blur, Studio Light, reactions) to cameras that can run
+// at 30 fps or less, and those effects break the vanishing (in Chrome they even stall every frame). Frames still come at 30.
+let announcedFPS: Int32 = 60
 let watchingProperty = CMIOExtensionProperty(rawValue: "4cc_watc_glob_0000")
 
 final class CameraProvider: NSObject, CMIOExtensionProviderSource {
@@ -60,7 +63,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                                      legacyDeviceID: nil, source: self)
         CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault, codecType: kCVPixelFormatType_32BGRA,
                                        width: width, height: height, extensions: nil, formatDescriptionOut: &format)
-        let duration = CMTime(value: 1, timescale: fps)
+        let duration = CMTime(value: 1, timescale: announcedFPS)
         let streamFormat = CMIOExtensionStreamFormat(formatDescription: format, maxFrameDuration: duration,
                                                      minFrameDuration: duration, validFrameDurations: nil)
         source = Stream(name: "VisioEffect", id: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E60")!,
@@ -124,7 +127,14 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
     private func sendPlaceholderIfIdle() {
         let now = mach_absolute_time()
         guard let placeholder, nanoseconds(now - lastFrame) > 500_000_000 else { return }
-        source.stream.send(placeholder, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
+        // a fresh timestamp each time: Chrome drops frames that repeat the previous one's
+        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps),
+                                        presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
+        var stamped: CMSampleBuffer?
+        CMSampleBufferCreateCopyWithNewTiming(allocator: kCFAllocatorDefault, sampleBuffer: placeholder, sampleTimingEntryCount: 1,
+                                              sampleTimingArray: &timing, sampleBufferOut: &stamped)
+        guard let stamped else { return }
+        source.stream.send(stamped, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
     }
 
     // MARK: sink: what the app pushes
@@ -231,7 +241,7 @@ final class Stream: NSObject, CMIOExtensionStreamSource {
     func streamProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionStreamProperties {
         let props = CMIOExtensionStreamProperties(dictionary: [:])
         if properties.contains(.streamActiveFormatIndex) { props.activeFormatIndex = 0 }
-        if properties.contains(.streamFrameDuration) { props.frameDuration = CMTime(value: 1, timescale: fps) }
+        if properties.contains(.streamFrameDuration) { props.frameDuration = CMTime(value: 1, timescale: announcedFPS) }
         if properties.contains(.streamSinkBufferQueueSize) { props.sinkBufferQueueSize = 1 }
         if properties.contains(.streamSinkBuffersRequiredForStartup) { props.sinkBuffersRequiredForStartup = 1 }
         return props

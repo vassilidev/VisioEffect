@@ -119,6 +119,8 @@ struct Onboarding: View {
                     .buttonStyle(PopButton())
                     waiting("En attente de ton accord…")
                 }
+            case .needsRestart:
+                problem("macOS finit d’installer la caméra au redémarrage : redémarre ton Mac, VisioEffect reprendra ici.")
             case .extensionFailed(let message):
                 problem(Bundle.main.bundlePath.hasPrefix("/Applications/")
                         ? "La caméra n’a pas pu s’installer : \(message)"
