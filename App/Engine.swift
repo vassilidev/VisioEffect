@@ -147,6 +147,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private let sessionQueue = DispatchQueue(label: "VisioEffect.session")
     private var timer: Timer?
     private var running = false
+    private var capturedID = ""                         // the webcam running
     private var installState = ExtensionInstaller.State.unknown
     private var lastWatched = -Double.infinity
 
@@ -245,6 +246,9 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let want = previewOpen || CACurrentMediaTime() - lastWatched < 3   // a short grace: calls briefly reopen the camera
         if want, !running { startCapture() }
         if !want, running { stopCapture() }
+        // the webcam was unplugged (an iPhone out of reach), or the chosen one is back: switch, even mid-call
+        if running, !webcams.contains(where: { $0.uniqueID == capturedID }) { capturedID = "" }   // gone: take the next one, even itself plugged back
+        if running, let id = webcam?.uniqueID, id != capturedID, id == webcamID || capturedID.isEmpty { restartCapture() }
         let previewing = previewOpen
         video.async { self.previewing = previewing }
         if running, AVCaptureDevice.reactionEffectGesturesEnabled != reactionsOn { reactionsOn = AVCaptureDevice.reactionEffectGesturesEnabled }
@@ -284,6 +288,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
         running = true
         let id = device.uniqueID
+        capturedID = id
         video.async {
             if self.plate == nil || self.plateCamera != id {
                 self.plate = Plate(camera: id, size: Engine.size, renderer: self.renderer)
