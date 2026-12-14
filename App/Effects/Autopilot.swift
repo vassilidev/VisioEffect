@@ -60,8 +60,22 @@ final class Autopilot: Effect {
         encoder.async { self.encoded = Recording(frames: [], thumbs: []) }
     }
 
+    /// Drops the recording in progress; the last one is kept. Video queue.
+    func cancelRecording() {
+        wantsRecording = false
+        recordStart = nil
+    }
+
     /// Waits until the last recording is encoded and saved.
     func flush() { encoder.sync {} }
+
+    override func reset() {
+        cancelRecording()
+        playing = false
+        stopping = false
+        entry = nil
+        exit = nil
+    }
 
     override func trigger(_ ctx: FrameContext) {
         guard !wantsRecording else { return }

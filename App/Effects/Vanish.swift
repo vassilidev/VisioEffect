@@ -15,6 +15,12 @@ class Vanish: Effect {
     /// Gone, or on the way out or back.
     static var away: Bool { phase != .visible }
 
+    /// Back in sight at once, with no animation: every vanish effect was turned off while you were away.
+    static func reappear() {
+        phase = .visible
+        current = nil
+    }
+
     var leaveDuration: Double { 0.8 }
     var comeDuration: Double { 0.9 }
 

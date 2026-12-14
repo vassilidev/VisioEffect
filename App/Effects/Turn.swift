@@ -10,6 +10,7 @@ final class Flip: Effect {
     private var mirrored = false
 
     override func trigger(_ ctx: FrameContext) { mirrored.toggle() }
+    override func reset() { mirrored = false }
 
     override func turn(_ size: CGSize) -> CGAffineTransform? {
         mirrored ? CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -size.width, y: 0) : nil
@@ -25,6 +26,7 @@ final class Upside: Effect {
     private var upsideDown = false
 
     override func trigger(_ ctx: FrameContext) { upsideDown.toggle() }
+    override func reset() { upsideDown = false }
 
     override func turn(_ size: CGSize) -> CGAffineTransform? {
         upsideDown ? CGAffineTransform(scaleX: -1, y: -1).translatedBy(x: -size.width, y: -size.height) : nil

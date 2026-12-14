@@ -379,6 +379,40 @@ final class EffectTests: XCTestCase {
         XCTAssertTrue(reloaded.isReady, "the recording is kept on disk")
     }
 
+    /// Turned off mid-effect, then on again: nothing is left frozen, mirrored, recording or gone.
+    func testAnEffectTurnedOffStartsAfresh() throws {
+        let (frame, observation, plate) = try scene()
+        let extent = CGRect(origin: .zero, size: size), corner = CGRect(x: 0, y: 0, width: 64, height: 64)
+        let blue = CIImage(color: .blue).cropped(to: extent)
+        let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: Canvas(size: size), t: 0, dt: 1 / 30)
+
+        let freeze = Freeze()
+        _ = freeze.render(frame, ctx)
+        freeze.trigger(ctx)
+        XCTAssertGreaterThan(mean(freeze.render(blue, ctx), in: corner).y, 0.3, "frozen on the room")
+        freeze.reset()
+        XCTAssertEqual(mean(freeze.render(blue, ctx), in: corner).z, 1, accuracy: 0.01, "live again")
+
+        let flip = Flip(), upside = Upside()
+        flip.trigger(ctx)
+        upside.trigger(ctx)
+        flip.reset()
+        upside.reset()
+        XCTAssertNil(flip.turn(size))
+        XCTAssertNil(upside.turn(size))
+
+        let pilot = Autopilot(file: FileManager.default.temporaryDirectory.appendingPathComponent("autopilot-\(UUID().uuidString).plist"))
+        pilot.record()
+        XCTAssertNotNil(pilot.recordingLeft)
+        pilot.reset()
+        XCTAssertNil(pilot.recordingLeft, "no recording left hanging")
+
+        Vanish.styles[0].trigger(ctx)
+        XCTAssertTrue(Vanish.away)
+        Vanish.reappear()
+        XCTAssertFalse(Vanish.away)
+    }
+
     func testFreezeShowsAPictureFromBeforeTheGesture() throws {
         let (_, observation, plate) = try scene()
         let freeze = Freeze(), canvas = Canvas(size: size)
