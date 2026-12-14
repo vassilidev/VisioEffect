@@ -352,10 +352,12 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: canvas, t: now - start, dt: dt)
         if lessons.isEmpty { detectGestures(ctx) } else { learn(ctx) }
         var image = frame
-        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish || slot.effect.movesCamera) {   // once gone, nothing draws around you
+        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish) {   // once gone, nothing draws around you
             image = slot.effect.render(image, ctx)
         }
-        image = canvas.composite(over: image)
+        // the camera turns (mirror, upside down) last, so what effects drew at the hands turns with the picture
+        let turn = slots.filter(\.isOn).compactMap { $0.effect.turn(size) }.reduce(CGAffineTransform.identity) { $0.concatenating($1) }
+        image = canvas.composite(over: image).transformed(by: turn)
         if let pilot {
             let now = (left: pilot.recordingLeft.map { Int($0.rounded(.up)) }, ready: pilot.isReady)
             if now != publishedPilot {
@@ -369,7 +371,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
 
         if previewing, let layer = previewLayer, let shown = Engine.buffer(from: previewPool) {
             // mirrored, like the self-view of a call
-            let view = debugOn || !lessons.isEmpty ? overlay(ctx).composited(over: image) : image
+            let view = debugOn || !lessons.isEmpty ? overlay(ctx).transformed(by: turn).composited(over: image) : image
             let mirrored = view.transformed(by: CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -size.width, y: 0))
             renderer.render(mirrored, to: shown, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
             Engine.enqueue(shown, on: layer)
