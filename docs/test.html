@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisioEffect · Tester ma caméra</title>
+<meta name="description" content="Vérifie ta caméra VisioEffect et essaie tes effets sans lancer de visio. Tout reste dans ton navigateur.">
+<meta name="theme-color" content="#FF9EC4">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<style>
+:root{
+  --pink:#FF9EC4; --dot:#FF7DB0; --ink:#1A1AB8; --blue:#2B2BE8; --yellow:#FFE53B;
+  --green:#22D36B; --red:#FF3B30; --paper:#FFFDF8; --navy:#12124A;
+  --display:"Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --text:"Bricolage Grotesque", system-ui, sans-serif;
+  --pop:cubic-bezier(.3,1.7,.5,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font:400 19px/1.5 var(--text);font-optical-sizing:auto;min-height:100vh;
+  background:var(--pink) radial-gradient(var(--dot) 2px,transparent 2.6px) 0 0/22px 22px;
+}
+::selection{background:var(--yellow);color:var(--ink)}
+:focus-visible{outline:3px dashed var(--ink);outline-offset:4px;border-radius:6px}
+a{color:inherit}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,48px);max-width:1440px;margin-inline:auto}
+.brand{display:flex;align-items:center;gap:8px;font:400 30px/1 var(--display);color:var(--blue);text-decoration:none}
+.brand img{width:54px;height:54px;transition:rotate .9s var(--pop)}
+.brand:hover img{rotate:360deg}
+.nav a{font-weight:700;text-decoration:none;padding:8px 14px;border:3px solid transparent;border-radius:999px;transition:rotate .25s var(--pop),background .15s,border-color .15s}
+.nav a:hover{background:var(--paper);border-color:var(--ink);rotate:-4deg}
+main{max-width:1040px;margin-inline:auto;padding:8px clamp(16px,4vw,48px) 72px}
+h1{font:400 clamp(44px,6.4vw,84px)/.95 var(--display);color:var(--blue);rotate:-1.5deg;margin:12px 0 .3em}
+.sub{font-size:clamp(19px,1.7vw,22px);max-width:46ch;margin-bottom:32px;font-weight:500}
+.btn{
+  display:inline-flex;align-items:center;gap:.5em;padding:16px 26px;cursor:pointer;
+  font:700 20px/1 var(--text);color:var(--ink);background:var(--yellow);
+  border:3px solid var(--ink);border-radius:999px;box-shadow:5px 5px 0 var(--ink);
+  transition:translate .15s,box-shadow .15s,rotate .25s var(--pop);
+}
+.btn:hover{translate:-2px -2px;box-shadow:7px 7px 0 var(--ink);rotate:-2.5deg}
+.btn:active{translate:3px 3px;box-shadow:2px 2px 0 var(--ink)}
+
+.tile{
+  position:relative;aspect-ratio:16/9;background:var(--navy);overflow:hidden;
+  border:4px solid var(--ink);border-radius:22px;box-shadow:10px 10px 0 var(--ink);rotate:-.6deg;
+}
+.tile video{width:100%;height:100%;object-fit:contain;display:block;background:var(--navy)}
+.tile.mirror video{transform:scaleX(-1)}
+.tile__off{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;text-align:center;color:var(--paper);padding:24px}
+.tile__off .emo{font-size:72px;line-height:1}
+.tag{
+  position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;
+  background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font-weight:800;font-size:17px;
+}
+.live{position:absolute;right:16px;top:16px;background:#D3121C;color:#fff;font-weight:800;font-size:15px;letter-spacing:.06em;
+  border:3px solid var(--ink);border-radius:999px;padding:3px 12px;rotate:4deg;display:none}
+.live::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}
+.on .live{display:block}
+@keyframes blink{50%{opacity:0}}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:30px}
+.field{display:flex;align-items:center;gap:10px;font-weight:700}
+select{
+  font:700 18px var(--text);color:var(--ink);background:var(--paper);cursor:pointer;
+  border:3px solid var(--ink);border-radius:12px;padding:8px 12px;box-shadow:3px 3px 0 var(--ink);max-width:min(380px,80vw);
+}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);cursor:pointer}
+.info{font:600 16px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:4px 10px}
+.note{
+  margin-top:28px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:18px 22px;box-shadow:6px 6px 0 var(--ink);
+  font-weight:500;max-width:64ch;rotate:.4deg;
+}
+.note b{color:var(--blue)}
+.note.warn{background:var(--yellow)}
+.tips{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.tip{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:18px 20px;box-shadow:5px 5px 0 var(--ink)}
+.tip:nth-child(odd){rotate:-.8deg}.tip:nth-child(even){rotate:.7deg}
+.tip h2{font:400 24px/1.1 var(--display);color:var(--blue);margin:0 0 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="54" height="54">VisioEffect</a>
+    <nav class="nav" aria-label="Navigation">
+      <a href="./">Accueil</a>
+      <a href="./#installer">Installer</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Tu te vois ?</h1>
+    <p class="sub">Ta caméra comme les autres la verront en réunion, sans lancer de visio. Parfait pour essayer tes gestes en paix. Rien ne quitte ton navigateur.</p>
+
+    <div class="tile" id="tile">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="tile__off" id="off">
+        <span class="emo" aria-hidden="true">📷</span>
+        <button class="btn" id="start" type="button">Allumer ma caméra</button>
+      </div>
+      <span class="live" aria-hidden="true">EN DIRECT</span>
+      <span class="tag">Toi <span aria-hidden="true">🙂</span></span>
+    </div>
+
+    <div class="bar">
+      <label class="field">Caméra
+        <select id="cams" disabled><option>Allume d'abord ta caméra</option></select>
+      </label>
+      <label class="field"><input type="checkbox" id="mirror"> Comme un miroir</label>
+      <span class="info" id="info" hidden></span>
+    </div>
+
+    <p class="note" id="note" role="status" hidden></p>
+
+    <div class="tips">
+      <div class="tip">
+        <h2>Pas de caméra VisioEffect ?</h2>
+        <p>Installe l'app, ouvre-la une fois, puis quitte complètement ton navigateur (⌘Q) et rouvre cette page.</p>
+      </div>
+      <div class="tip">
+        <h2>Une mire « Hors antenne » ?</h2>
+        <p>C'est ce que voient les autres quand l'app VisioEffect est fermée. Ouvre-la et ton image arrive.</p>
+      </div>
+      <div class="tip">
+        <h2>Essaie tes gestes</h2>
+        <p>Deux doigts sur le front, poing levé, balayage de la main… Tu verras l'effet ici exactement comme en visio.</p>
+      </div>
+    </div>
+  </main>
+
+<script>
+const video = document.getElementById('video'), tile = document.getElementById('tile'), off = document.getElementById('off');
+const cams = document.getElementById('cams'), note = document.getElementById('note'), info = document.getElementById('info');
+let stream = null;
+
+function say(html, warn = false) {
+  note.innerHTML = html;
+  note.classList.toggle('warn', warn);
+  note.hidden = !html;
+}
+
+async function open(deviceId) {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: deviceId ? { deviceId: { exact: deviceId }, width: 1280, height: 720 } : { width: 1280, height: 720 }, audio: false,
+  });
+  video.srcObject = stream;
+  off.hidden = true;
+  tile.classList.add('on');
+  const track = stream.getVideoTracks()[0], s = track.getSettings();
+  info.textContent = `${s.width}×${s.height}${s.frameRate ? ` · ${Math.round(s.frameRate)} i/s` : ''}`;
+  info.hidden = false;
+  return track;
+}
+
+async function list(current) {
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  cams.innerHTML = '';
+  for (const d of all) cams.add(new Option(d.label || 'Caméra', d.deviceId, false, d.deviceId === current));
+  cams.disabled = all.length === 0;
+  return all;
+}
+
+async function start() {
+  try {
+    const track = await open();
+    const all = await list(track.getSettings().deviceId);
+    const visio = all.find(d => /visioeffect/i.test(d.label));
+    if (visio && visio.deviceId !== track.getSettings().deviceId) {
+      await open(visio.deviceId);
+      cams.value = visio.deviceId;
+    }
+    say(visio
+      ? '<b>La caméra VisioEffect est là.</b> Si tu vois ta vraie webcam à la place, choisis « VisioEffect » dans la liste.'
+      : '<b>Je ne trouve pas la caméra VisioEffect.</b> Installe l\'app et ouvre-la, puis quitte ton navigateur (⌘Q) et reviens ici.', !visio);
+  } catch (e) {
+    say(e.name === 'NotAllowedError'
+      ? '<b>Ton navigateur bloque la caméra.</b> Clique sur l\'icône à gauche de l\'adresse, autorise la caméra, puis recharge la page.'
+      : '<b>Aucune caméra disponible.</b> Ferme les apps qui l\'utilisent peut-être, puis réessaie.', true);
+  }
+}
+
+document.getElementById('start').addEventListener('click', start);
+cams.addEventListener('change', () => open(cams.value).catch(() => say('<b>Cette caméra ne répond pas.</b> Elle est peut-être utilisée ailleurs.', true)));
+document.getElementById('mirror').addEventListener('change', e => tile.classList.toggle('mirror', e.target.checked));
+navigator.mediaDevices?.addEventListener('devicechange', () => stream && list(cams.value));
+if (!navigator.mediaDevices?.getUserMedia) say('<b>Ce navigateur ne peut pas afficher de caméra.</b> Essaie avec Chrome ou Safari.', true);
+</script>
+</body>
+</html>
