@@ -134,6 +134,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             entry.view = row
             menu.addItem(entry)
         }
+        let ready = engine.slots.indices.filter { engine.slots[$0].enabled }
+        if !ready.isEmpty {
+            menu.addItem(.separator())
+            let title = NSMenuItem(title: "Lancer maintenant, sans geste", action: nil, keyEquivalent: "")
+            title.isEnabled = false
+            menu.addItem(title)
+            for index in ready {
+                let launch = item("▶︎  " + engine.slots[index].effect.name, #selector(launchEffect(_:)))
+                launch.tag = index
+                menu.addItem(launch)
+            }
+        }
         menu.addItem(.separator())
         menu.addItem(item("Calibrer le décor", #selector(calibrate)))
         menu.addItem(.separator())
@@ -148,6 +160,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func toggleEffect(_ sender: NSButton) {
         engine.slots[sender.tag].enabled = sender.state == .on
+    }
+
+    @objc private func launchEffect(_ sender: NSMenuItem) {
+        engine.slots[sender.tag].test()
     }
 
     @objc private func installUpdate() {

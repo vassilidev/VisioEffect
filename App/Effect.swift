@@ -5,7 +5,7 @@ import CoreImage
 
 class Effect {
     /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image: they stay last.
-    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), FingerGun(), Autopilot(), Freeze()]
+    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze()]
 
     /// For effects that need pixels on the CPU.
     static let renderer = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
@@ -65,7 +65,7 @@ final class FrameContext {
     static func hole(_ mask: CIImage?, extent: CGRect) -> CIImage {
         guard let mask else { return CIImage(color: .black).cropped(to: extent) }
         return mask.grayMask(gain: 10)
-            .applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: 14])
+            .applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: 20])   // margin for a mask a frame late
             .blurred(6)
             .cropped(to: extent)
     }

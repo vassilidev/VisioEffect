@@ -60,6 +60,8 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     @Published private(set) var decorAge: Int?
     static let decorStale = 15
     @Published private(set) var capturing = false
+    /// Percentage of the room seen while it is pieced together around you; nil otherwise.
+    @Published private(set) var decorProgress: Int?
     @Published private(set) var fingers = ""
     @Published private(set) var reactionsOn = false
     @Published private(set) var pilotLeft: Int?          // seconds left while recording the autopilot
@@ -144,6 +146,9 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private let renderer = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(),
                                                .cacheIntermediates: false, .name: "VisioEffect"])
     private let tracker = Tracker()
+    private let tracking = DispatchQueue(label: "VisioEffect.tracking", qos: .userInteractive)
+    private var observation = Observation(mask: nil, coverage: 0, person: nil, hands: [], face: nil)
+    private var trackingBusy = false
     private let canvas = Canvas(size: Engine.size)
     private var plate: Plate?
     private var plateCamera = ""
@@ -151,7 +156,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var previewPool: CVPixelBufferPool?
     private var start = CACurrentMediaTime(), previous = CACurrentMediaTime()
     private var debugOn = false, previewing = false
-    private var published = (calibrating: false, capturing: false)
+    private var published: (calibrating: Bool, capturing: Bool, progress: Int?) = (false, false, nil)
     private var publishedAge: Int? = -1
     private var publishedPilot: (left: Int?, ready: Bool) = (nil, false)
     private var lessons: [Gesture] = [], lessonStep = 0, lessonStart: Double?, retried = Set<Gesture>()
@@ -322,7 +327,20 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if frame.extent.size != size {
             frame = frame.transformed(by: CGAffineTransform(scaleX: size.width / frame.extent.width, y: size.height / frame.extent.height))
         }
-        let observation = tracker.track(pixelBuffer, size: size, time: now - start)
+        // Vision runs beside the video, and each frame uses its latest result (a frame old at most):
+        // a slow detection never holds the image back
+        if !trackingBusy {
+            trackingBusy = true
+            let time = now - start
+            tracking.async {
+                let found = self.tracker.track(pixelBuffer, size: size, time: time)
+                self.video.async {
+                    self.observation = found
+                    self.trackingBusy = false
+                }
+            }
+        }
+        let observation = self.observation
         plate.update(frame: frame, coverage: observation.coverage,
                      hole: observation.mask.map { FrameContext.hole($0, extent: frame.extent) }, handsSeen: !observation.hands.isEmpty)
         publishCalibration(plate)
@@ -331,7 +349,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: canvas, t: now - start, dt: dt)
         if lessons.isEmpty { detectGestures(ctx) } else { learn(ctx) }
         var image = frame
-        for slot in slots where slot.isOn {
+        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish) {   // once gone, nothing draws around you
             image = slot.effect.render(image, ctx)
         }
         image = canvas.composite(over: image)
@@ -358,7 +376,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
 
     private func detectGestures(_ ctx: FrameContext) {
-        for slot in slots where slot.isOn {
+        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish) {   // gone: only coming back works
             let effect = slot.effect
             effect.charge = 0
             effect.chargePoint = nil
@@ -445,13 +463,14 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             publishedAge = age
             DispatchQueue.main.async { self.decorAge = age }
         }
-        let now = (plate.calibrating, plate.capturing)
+        let now = (plate.calibrating, plate.capturing, plate.progress.map { Int($0 * 100) })
         guard now != published else { return }
         published = now
         let ready = plate.base != nil
         DispatchQueue.main.async {
             self.calibrating = now.0
             self.capturing = now.1
+            self.decorProgress = now.2
             self.decorReady = ready
         }
     }
