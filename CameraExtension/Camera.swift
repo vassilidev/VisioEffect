@@ -1,6 +1,7 @@
 // The "VisioEffect" camera that Meet, Zoom or Teams see.
 // The app pushes its frames into a sink stream; they are forwarded to the source stream that calls read.
 // While no frame arrives (app closed), callers get a placeholder.
+// The app pushes BGRA; calls get 4:2:0 YUV like a real webcam, the only format Mac Catalyst apps (WhatsApp) accept.
 // A custom device property ('watc') tells the app whether a call is reading the camera,
 // so the app only turns the real webcam on when needed.
 import CoreGraphics
@@ -8,6 +9,7 @@ import CoreMediaIO
 import CoreText
 import Foundation
 import IOKit.audio
+import VideoToolbox
 
 let width: Int32 = 1280, height: Int32 = 720, fps: Int32 = 30
 // Announced at 60 fps: macOS only adds its own video effects (blur, Studio Light, reactions) to cameras that can run
@@ -51,7 +53,10 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
     private let queue = DispatchQueue(label: "VisioEffect.camera", qos: .userInteractive)
     private var timer: DispatchSourceTimer?
     private var placeholders: [CMSampleBuffer] = []
-    private var format: CMVideoFormatDescription!
+    private var format: CMVideoFormatDescription!      // BGRA: what the app pushes
+    private var yuvFormat: CMVideoFormatDescription!   // 420v: what calls read
+    private var transfer: VTPixelTransferSession?
+    private var yuvPool: CVPixelBufferPool?
     private var lastFrame: UInt64 = 0
     private var sinkClient: CMIOExtensionClient?
     private var sinking = false
@@ -63,11 +68,19 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                                      legacyDeviceID: nil, source: self)
         CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault, codecType: kCVPixelFormatType_32BGRA,
                                        width: width, height: height, extensions: nil, formatDescriptionOut: &format)
+        CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault, codecType: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                                       width: width, height: height, extensions: nil, formatDescriptionOut: &yuvFormat)
+        VTPixelTransferSessionCreate(allocator: kCFAllocatorDefault, pixelTransferSessionOut: &transfer)
+        let yuv = [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelBufferWidthKey: width,
+                   kCVPixelBufferHeightKey: height, kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
+        CVPixelBufferPoolCreate(kCFAllocatorDefault, nil, yuv, &yuvPool)
         let duration = CMTime(value: 1, timescale: announcedFPS)
         let streamFormat = CMIOExtensionStreamFormat(formatDescription: format, maxFrameDuration: duration,
                                                      minFrameDuration: duration, validFrameDurations: nil)
+        let callFormat = CMIOExtensionStreamFormat(formatDescription: yuvFormat, maxFrameDuration: duration,
+                                                   minFrameDuration: duration, validFrameDurations: nil)
         source = Stream(name: "VisioEffect", id: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E60")!,
-                        direction: .source, format: streamFormat, owner: self)
+                        direction: .source, format: callFormat, owner: self)
         sink = Stream(name: "VisioEffect.sink", id: UUID(uuidString: "6B1F1C0E-6E2A-4F4B-9C55-0A1B2C3D4E61")!,
                       direction: .sink, format: streamFormat, owner: self)
         do {
@@ -77,7 +90,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
             fatalError("VisioEffect camera: \(error)")
         }
         let joke = Placeholder.jokes.randomElement()!
-        placeholders = Placeholder.bounce.indices.compactMap { makePlaceholder(joke, frame: $0) }
+        placeholders = Placeholder.bounce.indices.compactMap { makePlaceholder(joke, frame: $0).flatMap(toYUV) }
     }
 
     var availableProperties: Set<CMIOExtensionProperty> { [.deviceTransportType, .deviceModel, watchingProperty] }
@@ -165,8 +178,8 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                 if let buffer {
                     let now = mach_absolute_time()
                     self.lastFrame = now
-                    if self.watching {
-                        self.source.stream.send(buffer, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
+                    if self.watching, let yuv = self.toYUV(buffer) {
+                        self.source.stream.send(yuv, discontinuity: [], hostTimeInNanoseconds: nanoseconds(now))
                     }
                     self.sink.stream.notifyScheduledOutputChanged(
                         CMIOExtensionScheduledOutput(sequenceNumber: sequence, hostTimeInNanoseconds: nanoseconds(now)))
@@ -177,6 +190,23 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                 }
             }
         }
+    }
+
+    /// The same frame in 4:2:0 YUV, same timing.
+    private func toYUV(_ sample: CMSampleBuffer) -> CMSampleBuffer? {
+        guard let transfer, let yuvPool, let bgra = CMSampleBufferGetImageBuffer(sample) else { return nil }
+        var yuv: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, yuvPool, &yuv)
+        guard let yuv, VTPixelTransferSessionTransferImage(transfer, from: bgra, to: yuv) == noErr else { return nil }
+        var timing = CMSampleTimingInfo()
+        CMSampleBufferGetSampleTimingInfo(sample, at: 0, timingInfoOut: &timing)
+        var description: CMVideoFormatDescription?
+        CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: yuv, formatDescriptionOut: &description)
+        guard let description else { return nil }
+        var out: CMSampleBuffer?
+        CMSampleBufferCreateReadyWithImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: yuv, formatDescription: description,
+                                                 sampleTiming: &timing, sampleBufferOut: &out)
+        return out
     }
 
     // MARK: placeholder
