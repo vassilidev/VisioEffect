@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag such as v1.2.0: the app is built, signed with Developer ID, notarized by Apple,
-# and published as a GitHub release (VisioEffect.dmg for people, VisioEffect.zip for the auto-update).
+# Push the tag v<MARKETING_VERSION of project.yml>: the app is built, signed with the Developer ID and sent to Apple.
+# Apple usually notarizes in minutes, sometimes hours: past 30 minutes the release waits as a draft, and
+# notarized.yml publishes it once Apple accepts it (VisioEffect.dmg for people, VisioEffect.zip for the auto-update).
+# Secrets, the same as the other repos: DEVELOPER_ID_P12, DEVELOPER_ID_P12_PASSWORD, NOTARY_APPLE_ID, NOTARY_PASSWORD.
 on:
   push:
     tags: ["v*"]
@@ -15,13 +17,20 @@ jobs:
     outputs:
       published: ${{ steps.release.outputs.published }}
     steps:
+      - uses: actions/checkout@v4
       - id: release
-        # already published by hand (./install.sh dmg then gh release create): nothing to do
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # already published by hand (./install.sh dmg, then gh release create): nothing to do
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "published=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::$GITHUB_REF_NAME is not the app's version v$version (MARKETING_VERSION in project.yml)"
+            exit 1
           fi
 
   release:
@@ -29,8 +38,12 @@ jobs:
     if: needs.check.outputs.published != 'true'
     runs-on: macos-15
     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       VISIO_TEAM: 7F3RB38CZ2
-      READY: ${{ secrets.ASC_KEY_ID != '' && secrets.APPLE_DEVELOPMENT_P12 != '' }}
+      NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+      NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+      READY: ${{ secrets.DEVELOPER_ID_P12 != '' && secrets.NOTARY_APPLE_ID != '' && secrets.NOTARY_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,36 +53,55 @@ jobs:
           echo "::error::Signing secrets missing: see 'Publier une version' in the README."
           exit 1
 
-      - name: Signing keychain
+      - name: Developer ID
         env:
-          P12: ${{ secrets.APPLE_DEVELOPMENT_P12 }}
-          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPMENT_P12_PASSWORD }}
-          ASC_KEY: ${{ secrets.ASC_KEY }}
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db" PASSWORD=$(uuidgen)
           security create-keychain -p "$PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
-          echo "$P12" | base64 --decode > "$RUNNER_TEMP/development.p12"
-          security import "$RUNNER_TEMP/development.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          printf %s "$P12" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security import "$RUNNER_TEMP/id.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASSWORD" "$KEYCHAIN" >/dev/null
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          rm "$RUNNER_TEMP/development.p12"
-          printf '%s' "$ASC_KEY" > "$RUNNER_TEMP/asc.p8"
+          rm "$RUNNER_TEMP/id.p12"
 
-      - name: Build, sign, notarize
-        env:
-          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: VISIO_VERSION="${GITHUB_REF_NAME#v}" ./install.sh dmg
+      - name: Build and sign
+        run: ./install.sh signed-dmg
 
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Notarize
+        id: notarize
         run: |
-          gh release create "$GITHUB_REF_NAME" build/release/VisioEffect.dmg build/release/VisioEffect.zip \
-            --title "VisioEffect ${GITHUB_REF_NAME#v}" --generate-notes
+          mkdir pending
+          cp build/release/VisioEffect.dmg pending/
+          ditto -c -k --keepParent build/Build/Products/Release/VisioEffect.app pending/app.zip
+          echo "$GITHUB_REF_NAME" > pending/tag
+          auth=(--apple-id "$NOTARY_APPLE_ID" --team-id "$VISIO_TEAM" --password "$NOTARY_PASSWORD")
+          id=$(xcrun notarytool submit pending/VisioEffect.dmg "${auth[@]}" --output-format json | jq -r .id)
+          echo "$id" > pending/notary-id
+          xcrun notarytool wait "$id" "${auth[@]}" --timeout 30m > /dev/null || true
+          status=$(xcrun notarytool info "$id" "${auth[@]}" --output-format json | jq -r .status)
+          case $status in
+            Accepted) .github/scripts/publish.sh pending ;;
+            "In Progress")
+              echo "::warning::Apple is still notarizing: notarized.yml publishes $GITHUB_REF_NAME once Apple accepts it."
+              gh release create "$GITHUB_REF_NAME" --draft --title "VisioEffect ${GITHUB_REF_NAME#v}" --generate-notes
+              echo "pending=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              xcrun notarytool log "$id" "${auth[@]}" || true
+              echo "::error::Apple did not notarize VisioEffect ($status)"
+              exit 1 ;;
+          esac
+
+      - name: Keep it for notarized.yml
+        if: steps.notarize.outputs.pending == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pending
+          path: pending/
+          if-no-files-found: error
 
       - name: Logs
         if: failure()
