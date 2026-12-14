@@ -207,9 +207,10 @@ struct Onboarding: View {
 
     // MARK: 3. the gestures
 
+    /// The gestures the calibration will ask for (a swipe or a roll is not shown: it is a movement, not a pose).
     private var shownGestures: [Gesture] {
         var seen = Set<Gesture>()
-        return engine.slots.filter(\.enabled).map(\.gesture).filter { $0 != .none && seen.insert($0).inserted }
+        return engine.slots.filter(\.enabled).map(\.gesture).filter { $0 != .none && !$0.moves && seen.insert($0).inserted }
     }
 
     private var gestures: some View {
