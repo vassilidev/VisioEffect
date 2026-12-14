@@ -173,10 +173,11 @@ struct Onboarding: View {
 
     private var decor: some View {
         VStack(alignment: .leading, spacing: 18) {
-            text("Pour te faire disparaître, VisioEffect doit connaître ta pièce sans toi. Sors du cadre quelques secondes, c’est tout.")
+            text("Pour te faire disparaître, VisioEffect doit connaître ta pièce sans toi. Sors du cadre quelques secondes. Ordi sur les genoux ? Reste là et penche-toi lentement à gauche, puis à droite.")
             preview {
                 if engine.calibrating {
-                    Pill(text: engine.capturing ? "Ne bouge rien…" : "Sors du cadre quelques secondes")
+                    Pill(text: engine.decorHint)
+                    if let progress = engine.decorProgress { ProgressBar(value: Double(progress) / 100) }
                 } else if engine.decorReady {
                     Pill(text: "✓ Décor mémorisé", fill: Theme.green)
                 }

@@ -78,6 +78,7 @@ struct MainView: View {
     @ObservedObject var engine: Engine
     @ObservedObject var updater: Updater
     @AppStorage("onboarded") private var onboarded = false
+    @AppStorage("sounds") private var sounds = true
 
     var body: some View {
         if onboarded { main } else { Onboarding(engine: engine) { onboarded = true } }
@@ -259,17 +260,12 @@ struct MainView: View {
             }
             if let lesson = engine.lesson {
                 Pill(text: lesson.recording ? "● Garde la pose" : "Prépare-toi… \(lesson.left)", recording: lesson.recording)
-                if lesson.recording {
-                    GeometryReader { box in
-                        Rectangle().fill(Theme.green).frame(width: box.size.width * lesson.progress, height: 6)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .animation(.linear(duration: 0.3), value: lesson.progress)
-                    }
-                }
+                if lesson.recording { ProgressBar(value: lesson.progress) }
             } else if let left = engine.pilotLeft {
                 Pill(text: "● Enregistrement · \(left) s", recording: true)
             } else if engine.calibrating {
-                Pill(text: engine.capturing ? "Ne bouge rien…" : "Sors du cadre quelques secondes", recording: false)
+                Pill(text: engine.decorHint)
+                if let progress = engine.decorProgress { ProgressBar(value: Double(progress) / 100) }
             }
         }
         .frame(width: 560, height: 315)
@@ -333,6 +329,7 @@ struct MainView: View {
                     }
                 }
                 Spacer()
+                Toggle("Son quand tu disparais", isOn: $sounds)
                 Toggle("Lancer au démarrage", isOn: $engine.startsAtLogin)
             }
             .font(.body.weight(.medium))
@@ -359,6 +356,28 @@ struct Pill: View {
             .background(fill ?? (recording ? Theme.red : Theme.yellow), in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 2.5))
             .padding(12)
+    }
+}
+
+/// Along the bottom of the preview.
+struct ProgressBar: View {
+    let value: Double
+
+    var body: some View {
+        GeometryReader { box in
+            Rectangle().fill(Theme.green).frame(width: box.size.width * value, height: 6)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .animation(.linear(duration: 0.3), value: value)
+        }
+    }
+}
+
+extension Engine {
+    /// What to do while the room is being learnt.
+    var decorHint: String {
+        if capturing { return "Ne bouge rien…" }
+        if let progress = decorProgress { return "Penche-toi à gauche, puis à droite · \(progress) %" }
+        return "Sors du cadre, ou penche-toi d’un côté puis de l’autre"
     }
 }
 

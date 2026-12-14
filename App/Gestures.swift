@@ -4,7 +4,7 @@ import CoreGraphics
 import Vision
 
 enum Gesture: String, CaseIterable, Identifiable {
-    case none, twoFingers, threeFingers, headInHand, fist, palm, twoPalms, gun, ok, hush
+    case none, twoFingers, threeFingers, headInHand, fist, palm, twoPalms, prayer, gun, ok, hush
 
     var id: String { rawValue }
 
@@ -17,13 +17,14 @@ enum Gesture: String, CaseIterable, Identifiable {
         case .fist: "Poing levé"
         case .palm: "Paume vers la caméra"
         case .twoPalms: "Deux mains ouvertes"
+        case .prayer: "Mains jointes devant la poitrine"
         case .gun: "Pistolet avec les doigts"
         case .ok: "Signe OK"
         case .hush: "Chut, index sur la bouche"
         }
     }
 
-    var hands: Int { self == .twoPalms ? 2 : 1 }
+    var hands: Int { [.twoPalms, .prayer].contains(self) ? 2 : 1 }
 
     /// The built-in rule, or the user's own way of doing it if they calibrated their gestures.
     func detect(_ ctx: FrameContext) -> CGPoint? {
@@ -39,6 +40,7 @@ enum Gesture: String, CaseIterable, Identifiable {
         case .fist: Gestures.raisedFist(ctx)
         case .palm: Gestures.palm(ctx)
         case .twoPalms: Gestures.twoPalms(ctx)
+        case .prayer: Gestures.prayer(ctx)
         case .gun: Gestures.gun(ctx)
         case .ok: Gestures.ok(ctx)
         case .hush: Gestures.hush(ctx)
@@ -166,11 +168,26 @@ enum Gestures {
         return length > ctx.face.map({ $0.eyeDistance * palmSize }) ?? ctx.size.height * 0.17 ? knuckle : nil
     }
 
-    /// Both hands open, fingers up.
+    /// Both hands open, fingers up, apart (joined, they are the prayer).
     static func twoPalms(_ ctx: FrameContext) -> CGPoint? {
-        let knuckles = openHands(ctx).compactMap { $0[.middleMCP] }
-        guard knuckles.count == 2 else { return nil }
+        let open = openHands(ctx)
+        let knuckles = open.compactMap { $0[.middleMCP] }
+        guard knuckles.count == 2, let palm = open.compactMap(palmLength).max(), distance(knuckles[0], knuckles[1]) > 1.5 * palm else { return nil }
         return CGPoint(x: (knuckles[0].x + knuckles[1].x) / 2, y: (knuckles[0].y + knuckles[1].y) / 2)
+    }
+
+    /// Palms pressed together, fingers up, in front of the chest: both hands close together, below the mouth,
+    /// in line with the face.
+    static func prayer(_ ctx: FrameContext) -> CGPoint? {
+        let hands = free(ctx)
+        guard hands.count == 2, let a = palmCenter(hands[0]), let b = palmCenter(hands[1]),
+              let palm = hands.compactMap(palmLength).max(), distance(a, b) < 0.9 * palm else { return nil }
+        for hand in hands {
+            guard let wrist = wrist(hand), let tip = hand[.middleTip] ?? hand[.indexTip], tip.y > wrist.y + 0.5 * palm else { return nil }
+        }
+        let center = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        if let face = ctx.face, center.y > face.mouth.y || abs(center.x - face.eyes.x) > 2 * face.eyeDistance { return nil }
+        return center
     }
 
     /// How far the mouth is from the straight index (its last two joints), in pixels.

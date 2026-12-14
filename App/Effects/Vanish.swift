@@ -1,5 +1,6 @@
 // Vanishing: every style shares one "are you there?" state, so any vanish gesture brings you back,
 // in its own style. A style only describes its two animations; this class runs them.
+import AppKit
 import CoreImage
 
 class Vanish: Effect {
@@ -10,6 +11,9 @@ class Vanish: Effect {
     private static var start = 0.0, renderedAt = -1.0
     private static var current: Vanish?
     private static var lastPerson: Person?
+
+    /// Gone, or on the way out or back.
+    static var away: Bool { phase != .visible }
 
     var leaveDuration: Double { 0.8 }
     var comeDuration: Double { 0.9 }
@@ -29,6 +33,11 @@ class Vanish: Effect {
         case .visible: Vanish.phase = .leaving
         case .hidden: Vanish.phase = .coming
         default: return
+        }
+        let leaving = Vanish.phase == .leaving
+        // heard on this Mac only, so you know where you stand (calls cancel it from your microphone)
+        if UserDefaults.standard.object(forKey: "sounds") as? Bool ?? true {
+            DispatchQueue.main.async { NSSound(named: leaving ? "Pop" : "Glass")?.play() }
         }
         let style = style()
         Vanish.current = style

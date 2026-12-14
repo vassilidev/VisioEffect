@@ -2,7 +2,8 @@
 // Shot once while nobody is in frame (saved per webcam), then kept up to date all the time:
 // every part of the room the person does not cover is refreshed from the live image, the part behind them
 // follows small camera moves (a laptop lid) and the light, zone by zone, and the whole room is shot again
-// each time they leave the frame.
+// each time they leave the frame. Someone who cannot leave the frame (laptop on the knees) leans one way, then the
+// other: the room is pieced together from what they uncover.
 import Accelerate
 import CoreImage
 import Vision
@@ -34,6 +35,11 @@ final class Plate {
     private var gain: [SIMD3<Float>]?
     private var gainImage: CIImage?
     private var frames = 0
+    /// Share of the room seen so far while it is pieced together around the person; nil otherwise.
+    private(set) var progress: Double?
+    private var gathered: CIImage?, seen: CIImage?
+    private var gatherBuffers: [CVPixelBuffer] = [], seenBuffers: [CVPixelBuffer] = []
+    private var best = (share: 0.0, frame: 0)
 
     static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("VisioEffect")
 
@@ -60,6 +66,7 @@ final class Plate {
         calibrating = true
         count = 0
         capturing = false
+        stopGathering()
     }
 
     /// Stops waiting for an empty frame; without a décor yet, it is still shot the next time nobody is in frame.
@@ -67,6 +74,7 @@ final class Plate {
         calibrating = false
         count = 0
         capturing = false
+        stopGathering()
     }
 
     /// The room as it looks now, with the current light, the part behind the person included.
@@ -81,9 +89,9 @@ final class Plate {
         frames += 1
         let nobody = coverage < 0.005 && !handsSeen
         if calibrating || base == nil {
-            capture(frame, nobody: nobody)
+            capture(frame, nobody: nobody, hole: hole)
         } else if base != nil, coverage < 0.7 {
-            if frames % 15 == 0 { align(frame, hole: hole) }
+            if frames % 6 == 1 { align(frame, hole: hole) }   // never on matchLight's frames: one CPU read per frame at most
             if frames % 3 == 0 { matchLight(frame, hole: hole) }
             learn(frame, hole: hole)
             empty = nobody ? empty + 1 : 0
@@ -153,10 +161,16 @@ final class Plate {
 
     // MARK: calibration
 
-    private func capture(_ frame: CIImage, nobody: Bool) {
-        guard nobody, brightness(frame) > 0.04 else {   // webcams start with black frames
+    private func capture(_ frame: CIImage, nobody: Bool, hole: CIImage?) {
+        guard brightness(frame) > 0.04 else {   // webcams start with black frames
             count = 0
             capturing = false
+            return
+        }
+        guard nobody else {
+            count = 0
+            capturing = false
+            if calibrating, let hole { gather(frame, hole: hole) }
             return
         }
         count += 1
@@ -175,6 +189,53 @@ final class Plate {
         calibrating = false
         capturing = false
         sum = []
+        stopGathering()
+    }
+
+    /// Someone in frame: keeps every part of the room they leave uncovered, until nearly all of it has been seen,
+    /// or they stop uncovering more.
+    private func gather(_ frame: CIImage, hole: CIImage) {
+        let extent = CGRect(origin: .zero, size: size)
+        if gatherBuffers.isEmpty {
+            gatherBuffers = (0..<2).compactMap { _ in Plate.buffer(Int(size.width), Int(size.height)) }
+            seenBuffers = (0..<2).compactMap { _ in Plate.buffer(Int(size.width) / 4, Int(size.height) / 4) }
+        }
+        guard gatherBuffers.count == 2, seenBuffers.count == 2 else { return }
+        flip = 1 - flip
+        let clear = hole.inverted()
+        gathered = draw(frame.blended(over: gathered ?? CIImage(color: .black).cropped(to: extent), mask: clear).cropped(to: extent),
+                        into: gatherBuffers[flip])
+        let small = clear.transformed(by: CGAffineTransform(scaleX: 0.25, y: 0.25))
+        seen = draw(seen.map { small.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: $0]) } ?? small,
+                    into: seenBuffers[flip])
+        guard frames % 5 == 0, let seen else { return }
+        let share = Double(brightness(seen))
+        progress = share
+        if share > best.share + 0.01 { best = (share, frames) }
+        if share > 0.985 || (share > 0.8 && frames - best.frame > 90) { finishGathering() }
+    }
+
+    /// The room as pieced together; what was never uncovered is filled in from around it.
+    private func finishGathering() {
+        guard let gathered, let seen else { return }
+        let extent = CGRect(origin: .zero, size: size)
+        let mask = seen.samplingLinear().transformed(by: CGAffineTransform(scaleX: 4, y: 4)).cropped(to: extent)
+        // normalised blur: the colours seen, spread over what was not
+        let known = gathered.blended(over: CIImage(color: .clear).cropped(to: extent), mask: mask)
+        let filled = known.clampedToExtent().applyingGaussianBlur(sigma: 80).unpremultiplyingAlpha().settingAlphaOne(in: extent)
+        guard let bytes = render(gathered.blended(over: filled, mask: mask).cropped(to: extent)) else { return }
+        setBase(Data(bytes))
+        calibrating = false
+        stopGathering()
+    }
+
+    private func stopGathering() {
+        gathered = nil
+        seen = nil
+        progress = nil
+        best = (0, 0)
+        gatherBuffers = []
+        seenBuffers = []
     }
 
     private func brightness(_ frame: CIImage) -> Float {
@@ -210,7 +271,7 @@ final class Plate {
         let found = CGPoint(x: t.tx * 4, y: t.ty * 4)
         guard abs(found.x) < size.width * 0.15, abs(found.y) < size.height * 0.15 else { return }
         // ease toward the new position: registration jitters by a pixel or so
-        shift = CGPoint(x: shift.x + (found.x - shift.x) * 0.6, y: shift.y + (found.y - shift.y) * 0.6)
+        shift = CGPoint(x: shift.x + (found.x - shift.x) * 0.5, y: shift.y + (found.y - shift.y) * 0.5)
     }
 
     /// Per-zone colour gain between the live background and the plate, spread under the person and smoothed in time.
