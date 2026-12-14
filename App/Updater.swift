@@ -64,10 +64,17 @@ final class Updater: ObservableObject {
         guard let staged else { return }
         let here = Bundle.main.bundleURL
         guard (try? FileManager.default.replaceItemAt(here, withItemAt: staged)) != nil else { return }
-        let relaunch = Process()
-        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
-        relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", here.path]
-        try? relaunch.run()
+        Updater.relaunch()
+    }
+
+    /// Quits, then starts again once this process is gone; without the window if it is closed now.
+    static func relaunch() {
+        let background = NSApp.activationPolicy() != .regular
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "while /bin/kill -0 $1 2>/dev/null; do sleep 0.2; done; shift; exec /usr/bin/open \"$0\" \"$@\"",
+                          Bundle.main.bundlePath, String(getpid())] + (background ? ["--args", "--background"] : [])
+        try? task.run()
         NSApp.terminate(nil)
     }
 

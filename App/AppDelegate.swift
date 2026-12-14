@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let updater = Updater()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
+    private var approval: AnyCancellable?
 
     static func main() {
         let app = NSApplication.shared
@@ -36,6 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        // macOS waits for the user to allow the camera (first launch, some updates): show where, even at login
+        approval = engine.$status.removeDuplicates().sink { [weak self] status in
+            if status == .needsExtension { DispatchQueue.main.async { self?.showWindow() } }
+        }
         engine.begin()
         updater.start()
         // the camera only works while the app runs: start it at login, once by default (never a copy outside Applications)
@@ -48,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             guard let self, self.updater.available != nil, self.engine.status != .live, self.window?.isVisible != true else { return }
             self.updater.install()
         }
-        if !launchedAtLogin { showWindow() }
+        if !launchedAtLogin, !CommandLine.arguments.contains("--background") { showWindow() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

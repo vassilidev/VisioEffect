@@ -170,7 +170,18 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         installer.onChange = { [weak self] state in
             self?.installState = state
             self?.tick()
+            if case .ready = state {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.relaunchIfCameraUnseen() }
+            }
         }
+    }
+
+    /// macOS never shows a running app a camera allowed after it started (first install, update): start afresh.
+    private func relaunchIfCameraUnseen() {
+        let now = Date().timeIntervalSince1970
+        guard !watcher.isInstalled, now - UserDefaults.standard.double(forKey: "cameraRelaunch") > 300 else { return }
+        UserDefaults.standard.set(now, forKey: "cameraRelaunch")
+        Updater.relaunch()
     }
 
     func begin() {
