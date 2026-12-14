@@ -394,6 +394,8 @@ struct LessonCard: View {
                     .font(Theme.display(26)).fontDesign(nil).foregroundStyle(Theme.blue).fixedSize(horizontal: false, vertical: true)
                 Text(lesson.gesture == .none
                      ? "Gratte-toi le nez, touche ton visage, parle avec les mains : VisioEffect apprend ce qui n’est pas un geste."
+                     : lesson.gesture.isMine
+                     ? "Invente ton geste, avec une main ou les deux, et garde-le jusqu’au bout de la barre verte. Ton visage doit rester dans le cadre."
                      : "Fais ce geste comme tu le feras en visio, et garde-le jusqu’au bout de la barre verte.")
                     .foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                 Label(lesson.handSeen ? "Je vois ta main" : "Je ne vois pas ta main : lève-la bien dans le cadre",
@@ -434,6 +436,9 @@ private struct EffectRow: View {
                     ForEach(Gesture.allCases) { Text($0.label).tag($0) }
                 }
                 .labelsHidden()
+                if slot.gesture.isMine {
+                    Button("Refaire") { engine.learnGestures(only: slot.gesture) }.buttonStyle(PopButton(small: true))
+                }
             }
             .disabled(!slot.enabled)
             if slot.effect is Autopilot { PilotRecorder(engine: engine, enabled: slot.enabled) }
@@ -453,6 +458,11 @@ struct Sketch: View {
         Group {
             if gesture == .none {
                 Image(systemName: "hand.tap").font(.system(size: size * 0.4)).foregroundStyle(.gray)
+            } else if gesture.isMine {
+                Image(systemName: "hand.wave.fill").font(.system(size: size * 0.42)).foregroundStyle(Theme.blue)
+                    .overlay(alignment: .bottomTrailing) {
+                        Text(gesture.label.suffix(1)).font(.system(size: size * 0.22, weight: .heavy, design: .rounded)).foregroundStyle(Theme.ink)
+                    }
             } else {
                 Image(gesture.rawValue).resizable().scaledToFit().padding(size * 0.04)
             }

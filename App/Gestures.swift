@@ -4,7 +4,7 @@ import CoreGraphics
 import Vision
 
 enum Gesture: String, CaseIterable, Identifiable {
-    case none, twoFingers, threeFingers, headInHand, fist, palm, twoPalms, prayer, gun, ok, hush
+    case none, twoFingers, threeFingers, headInHand, fist, palm, twoPalms, prayer, gun, ok, hush, swipe, roll, mine1, mine2, mine3
 
     var id: String { rawValue }
 
@@ -21,10 +21,21 @@ enum Gesture: String, CaseIterable, Identifiable {
         case .gun: "Pistolet avec les doigts"
         case .ok: "Signe OK"
         case .hush: "Chut, index sur la bouche"
+        case .swipe: "Balayage rapide de la main"
+        case .roll: "Moulinet des deux poings"
+        case .mine1: "Mon geste 1"
+        case .mine2: "Mon geste 2"
+        case .mine3: "Mon geste 3"
         }
     }
 
-    var hands: Int { [.twoPalms, .prayer].contains(self) ? 2 : 1 }
+    /// Made up by the user: known only from the examples they showed.
+    var isMine: Bool { [.mine1, .mine2, .mine3].contains(self) }
+
+    /// Made of movement, not a pose: it fires at once, and cannot be learned from still examples.
+    var moves: Bool { self == .swipe || self == .roll }
+
+    var hands: Int { [.twoPalms, .prayer, .roll].contains(self) ? 2 : 1 }
 
     /// The built-in rule, or the user's own way of doing it if they calibrated their gestures.
     func detect(_ ctx: FrameContext) -> CGPoint? {
@@ -44,6 +55,9 @@ enum Gesture: String, CaseIterable, Identifiable {
         case .gun: Gestures.gun(ctx)
         case .ok: Gestures.ok(ctx)
         case .hush: Gestures.hush(ctx)
+        case .swipe: Motion.shared.swipe(ctx)
+        case .roll: Motion.shared.roll(ctx)
+        case .mine1, .mine2, .mine3: nil
         }
     }
 }
@@ -248,4 +262,64 @@ enum Gestures {
     }
 
     static func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+}
+
+/// Where the hands were over the last second and a half, one entry per Vision result.
+final class Motion {
+    static var shared = Motion()
+    /// -1 or 1: which way the last swipe went.
+    private(set) var lastSwipe: CGFloat = 1
+    private var samples: [(t: Double, hands: [(center: CGPoint, open: Bool, size: CGFloat)])] = []
+
+    func add(_ hands: [Hand], at t: Double) {
+        samples.removeAll { t - $0.t > 1.6 }
+        samples.append((t, hands.compactMap { hand in
+            let points = Array(hand.joints.values)
+            guard !points.isEmpty else { return nil }
+            let center = CGPoint(x: points.map(\.x).reduce(0, +) / CGFloat(points.count), y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
+            let open = (Gestures.fingers(hand)?.filter { $0 == true }.count ?? 0) >= 3
+            return (center, open, Gestures.palmLength(hand) ?? 0)
+        }))
+    }
+
+    /// A hand crossing a third of the frame sideways in half a second, about level. Followed back from its latest place
+    /// to the nearest hand of each earlier result.
+    func swipe(_ ctx: FrameContext) -> CGPoint? {
+        let recent = samples.filter { ctx.t - $0.t < 0.6 }
+        guard let last = recent.last else { return nil }
+        for end in last.hands {
+            var path = [end.center]
+            for sample in recent.dropLast().reversed() {
+                guard let near = sample.hands.map(\.center).min(by: { Gestures.distance($0, path[0]) < Gestures.distance($1, path[0]) }),
+                      Gestures.distance(near, path[0]) < ctx.size.width * 0.3 else { break }
+                path.insert(near, at: 0)
+            }
+            let dx = end.center.x - path[0].x, dy = end.center.y - path[0].y
+            let steady = zip(path, path.dropFirst()).allSatisfy { ($1.x - $0.x) * dx >= -ctx.size.width * 0.02 }
+            if path.count >= 3, abs(dx) > ctx.size.width / 3, abs(dy) < 0.6 * abs(dx), steady {
+                lastSwipe = dx > 0 ? 1 : -1
+                return end.center
+            }
+        }
+        return nil
+    }
+
+    /// Two fists close together rolling around each other: the left one goes over the right one, then under,
+    /// at least three times in a second and a half.
+    func roll(_ ctx: FrameContext) -> CGPoint? {
+        var side = 0, swaps = 0
+        var middle: CGPoint?
+        for sample in samples where sample.hands.count == 2 {
+            let pair = sample.hands.sorted { $0.center.x < $1.center.x }
+            let (a, b) = (pair[0], pair[1])
+            let size = max(a.size, b.size, ctx.size.height * 0.05)
+            guard !a.open, !b.open, b.center.x - a.center.x < 3 * size else { continue }
+            let dy = a.center.y - b.center.y
+            let now = dy > 0.3 * size ? 1 : dy < -0.3 * size ? -1 : side
+            if now != side, side != 0 { swaps += 1 }
+            side = now
+            middle = CGPoint(x: (a.center.x + b.center.x) / 2, y: (a.center.y + b.center.y) / 2)
+        }
+        return swaps >= 3 ? middle : nil
+    }
 }

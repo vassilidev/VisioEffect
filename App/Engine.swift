@@ -98,13 +98,14 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
     static let ready = 3.0, showing = 3.0, ordinary = 7.0
 
-    /// Shows each gesture in use, then ordinary moves, and learns how the user does them.
-    func learnGestures() {
+    /// Shows each gesture in use (or just `only`), then ordinary moves, and learns how the user does them.
+    func learnGestures(only: Gesture? = nil) {
         var seen = Set<Gesture>()
-        let gestures = slots.filter(\.enabled).map(\.gesture).filter { $0 != .none && seen.insert($0).inserted }
+        let gestures = only.map { [$0] } ?? slots.filter(\.enabled).map(\.gesture).filter { $0 != .none && !$0.moves && seen.insert($0).inserted }
+        let ordinary = only == nil || GestureMemory.shared.examples[.none] == nil
         if !running { previewOpen = true }
         video.async {
-            self.lessons = gestures + [.none]
+            self.lessons = gestures + (ordinary ? [.none] : [])
             self.lessonStep = 0
             self.lessonStart = nil
             self.learned = [:]
@@ -129,6 +130,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             for other in slots where other !== slot && other.gesture == gesture { other.gesture = .none }
         }
         slot.gesture = gesture
+        if gesture.isMine, GestureMemory.shared.examples[gesture] == nil { learnGestures(only: gesture) }
     }
     let installer = ExtensionInstaller()
     private let watcher = VirtualCamera()              // main thread: is a call watching?
@@ -335,6 +337,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             tracking.async {
                 let found = self.tracker.track(pixelBuffer, size: size, time: time)
                 self.video.async {
+                    Motion.shared.add(found.hands, at: time)
                     self.observation = found
                     self.trackingBusy = false
                 }
@@ -349,7 +352,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: canvas, t: now - start, dt: dt)
         if lessons.isEmpty { detectGestures(ctx) } else { learn(ctx) }
         var image = frame
-        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish) {   // once gone, nothing draws around you
+        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish || slot.effect.movesCamera) {   // once gone, nothing draws around you
             image = slot.effect.render(image, ctx)
         }
         image = canvas.composite(over: image)
@@ -396,6 +399,10 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             slot.seen = ctx.t
             effect.holding = true
             guard slot.armed, ctx.t - slot.last >= Engine.cooldown else { continue }
+            if slot.detector.moves {
+                fire(slot, ctx)
+                continue
+            }
             if slot.held == 0 { slot.held = ctx.t }
             effect.charge = min(1, CGFloat((ctx.t - slot.held) / Engine.hold))
             effect.chargePoint = point
@@ -411,7 +418,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let elapsed = ctx.t - start, length = gesture == .none ? Engine.ordinary : Engine.showing
         if elapsed > Engine.ready, frameCount % 3 == 0 {
             var hands = ctx.hands.compactMap { hand in Gestures.palmCenter(hand).map { (hand, $0) } }
-            if gesture != .none { hands = Array(hands.sorted { $0.1.y > $1.1.y }.prefix(gesture.hands)) }   // the raised hand(s)
+            if gesture != .none { hands = Array(hands.sorted { $0.1.y > $1.1.y }.prefix(gesture.isMine ? 2 : gesture.hands)) }   // the raised hand(s)
             if hands.count >= gesture.hands {
                 learned[gesture, default: []] += hands.compactMap { Gestures.describe($0.0, ctx.face) }
             }

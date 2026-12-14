@@ -4,8 +4,9 @@
 import CoreImage
 
 class Effect {
-    /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image: they stay last.
-    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze()]
+    /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image, Flip and Cube
+    /// turn it: they stay last.
+    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze(), Flip(), Cube()]
 
     /// For effects that need pixels on the CPU.
     static let renderer = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
@@ -20,6 +21,8 @@ class Effect {
     var chargePoint: CGPoint?
     /// True as long as the user keeps making the gesture.
     var holding = false
+    /// Turns the whole camera rather than drawing around the person: it keeps going while they are gone.
+    var movesCamera: Bool { false }
 
     func trigger(_ ctx: FrameContext) {}
 
