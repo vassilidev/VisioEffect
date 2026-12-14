@@ -13,5 +13,9 @@ if [ -x "$APP/Contents/MacOS/VisioEffect" ]; then
   kill $PID 2>/dev/null || true
 fi
 rm -rf "$APP" "$HOME/Library/Application Support/VisioEffect"
-[ -n "$ID" ] && defaults delete "$ID" 2>/dev/null
+if [ -n "$ID" ]; then
+  rm -rf "$HOME/Library/Caches/$ID" "$HOME/Library/HTTPStorages/$ID"
+  defaults delete "$ID" 2>/dev/null
+  tccutil reset All "$ID" >/dev/null 2>&1
+fi
 printf "\n  ${P}${B}Pouf.${N} VisioEffect a disparu, sa caméra et ses réglages aussi.\n\n"
