@@ -351,11 +351,11 @@ struct Pill: View {
 
     var body: some View {
         Text(text)
-            .font(.callout.weight(.bold))
+            .font(Theme.display(20)).fontDesign(nil)
             .foregroundStyle(recording ? .white : Theme.ink)
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .padding(.horizontal, 16).padding(.vertical, 8)
             .background(fill ?? (recording ? Theme.red : Theme.yellow), in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 2))
+            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 2.5))
             .padding(12)
     }
 }
