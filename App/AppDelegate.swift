@@ -9,6 +9,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     static func main() {
         let app = NSApplication.shared
+        if CommandLine.arguments.contains("--remove-camera") {
+            let installer = ExtensionInstaller()
+            installer.onChange = { state in
+                if case .ready = state { exit(0) }
+                if case .failed(let message) = state {
+                    FileHandle.standardError.write(Data((message + "\n").utf8))
+                    exit(1)
+                }
+            }
+            installer.uninstall()
+            app.run()
+        }
         let delegate = AppDelegate()
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {   // unit tests: no camera, no window
             app.delegate = delegate

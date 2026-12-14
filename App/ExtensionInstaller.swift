@@ -10,7 +10,15 @@ final class ExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate {
 
     func install() {
         state = .installing
-        let request = OSSystemExtensionRequest.activationRequest(forExtensionWithIdentifier: Bundle.main.bundleIdentifier! + ".camera", queue: .main)
+        submit(.activationRequest(forExtensionWithIdentifier: Bundle.main.bundleIdentifier! + ".camera", queue: .main))
+    }
+
+    /// Removes the camera from macOS (uninstall.sh runs the app with --remove-camera before deleting it).
+    func uninstall() {
+        submit(.deactivationRequest(forExtensionWithIdentifier: Bundle.main.bundleIdentifier! + ".camera", queue: .main))
+    }
+
+    private func submit(_ request: OSSystemExtensionRequest) {
         request.delegate = self
         OSSystemExtensionManager.shared.submitRequest(request)
     }
