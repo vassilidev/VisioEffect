@@ -64,9 +64,11 @@ fi
 OUT=build/release
 NAME=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
 
-# The .dmg: the app and a link to Applications.
+# The .dmg: the app and a link to Applications, on a background that says what to do.
+# DMG/DS_Store is the Finder layout (window, icon positions, background), saved once from Finder: no Finder needed here.
 make_dmg() {
-  mkdir "$OUT/dmg" && ditto "$1" "$OUT/dmg/VisioEffect.app" && ln -s /Applications "$OUT/dmg/Applications"
+  mkdir -p "$OUT/dmg/.background" && ditto "$1" "$OUT/dmg/VisioEffect.app" && ln -s /Applications "$OUT/dmg/Applications"
+  cp DMG/background.tiff "$OUT/dmg/.background/" && cp DMG/DS_Store "$OUT/dmg/.DS_Store"
   run hdiutil create -volname VisioEffect -srcfolder "$OUT/dmg" -fs HFS+ -format UDZO -ov "$OUT/VisioEffect.dmg" ||
     fail "Impossible de créer le DMG."
   rm -rf "$OUT/dmg"
