@@ -75,11 +75,11 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 .band .ticker__list li::after{color:var(--red)}
 
 /* top bar */
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,48px);max-width:1440px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,48px);max-width:1440px;margin-inline:auto}
 .brand{display:flex;align-items:center;gap:8px;font:400 30px/1 var(--display);color:var(--blue);text-decoration:none}
 .brand img{width:54px;height:54px;transition:rotate .9s var(--pop)}
 .brand:hover img{rotate:360deg}
-.nav{display:flex;gap:4px}
+.nav{display:flex;gap:4px;margin-left:auto}
 .nav a{font-weight:700;text-decoration:none;padding:8px 14px;border:3px solid transparent;border-radius:999px;transition:rotate .25s var(--pop),background .15s,border-color .15s}
 .nav a:hover{background:var(--paper);border-color:var(--ink);rotate:-4deg}
 .nav a:nth-child(2):hover{rotate:3deg}
@@ -91,7 +91,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 .ch{display:inline-block;rotate:var(--r);animation:wob var(--dur,3s) ease-in-out var(--d,0s) infinite alternate;cursor:default}
 @keyframes wob{to{rotate:calc(var(--r) * -.7);translate:0 -.035em}}
 .lede{font-size:clamp(20px,1.9vw,25px);line-height:1.4;font-weight:500;max-width:34ch;margin-bottom:34px;rotate:.6deg}
-.cta{display:flex;flex-wrap:wrap;gap:16px 18px}
+.cta{position:relative;z-index:4;width:fit-content;max-width:100%;display:flex;flex-wrap:wrap;gap:16px 18px}
 
 .badge{
   position:absolute;top:clamp(0px,1.5vw,24px);right:clamp(12px,4vw,60px);width:clamp(112px,13vw,184px);aspect-ratio:1;
@@ -130,12 +130,12 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 .steam{animation:steam 1.6s ease-in-out infinite alternate}
 @keyframes steam{to{translate:0 -3px;opacity:.3}}
 .st-stamp{
-  top:56%;left:42%;padding:16px 22px;border:4px solid currentColor;border-radius:10px;outline:2px solid currentColor;outline-offset:-11px;
+  top:62%;left:47%;padding:16px 22px;border:4px solid currentColor;border-radius:10px;outline:2px solid currentColor;outline-offset:-11px;
   color:#C8001C;background:rgba(255,253,248,.92);font-weight:800;font-size:clamp(15px,1.35vw,19px);line-height:1.15;letter-spacing:.06em;text-transform:uppercase;
   filter:none;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/240px 120px;
 }
 .st-stamp:hover{scale:1.04}
-.st-mute{top:80%;left:44%;padding:13px 22px;border-radius:999px;background:var(--navy);color:#fff;border:3px solid var(--ink);font-weight:700;font-size:17px;white-space:nowrap}
+.st-mute{top:80%;left:max(44%,530px);padding:13px 22px;border-radius:999px;background:var(--navy);color:#fff;border:3px solid var(--ink);font-weight:700;font-size:17px;white-space:nowrap}
 .st-mute[aria-pressed="true"]{background:#B3261E}
 .st-freeze{
   top:32%;left:84%;width:clamp(112px,9.5vw,136px);aspect-ratio:1;border-radius:50%;background:#DDF3FF;border:3px solid var(--ink);
@@ -180,6 +180,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88
 .muted .tag .slash,.tag--muted .slash{display:inline}
 .muted .tag svg,.tag--muted svg{color:#FF8A84}
 .tag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag__x{font-style:normal}
 .bubble{
   position:absolute;top:-16px;left:50%;z-index:6;translate:-50% 0;width:max-content;max-width:min(270px,92%);
   background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);
@@ -523,6 +524,7 @@ body.sucking{overflow:clip}
 .netbar__bars i:nth-child(1){height:25%;background:var(--red)}.netbar__bars i:nth-child(2){height:50%}.netbar__bars i:nth-child(3){height:75%}.netbar__bars i:nth-child(4){height:100%}
 .netbar__spin{width:14px;height:14px;border-radius:50%;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .7s linear infinite}
 .nocursor,.nocursor *{cursor:none!important}
+.dodge{visibility:hidden}
 body.freeze *,body.freeze *::before,body.freeze *::after{animation-play-state:paused!important;transition:none!important}
 body.freeze #page{filter:saturate(.3) contrast(1.08)}
 
@@ -561,19 +563,17 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
   .dock{max-width:940px;rotate:.4deg}
   .gbtns{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
   .cards--g{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .st-peace{left:68%}
-  .st-stamp{left:46%;top:60%}
-  .st-led{display:none}
+}
+@media (max-width:1180px){
+  .stickers{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:22px 18px;margin-top:44px}
+  .sticker{position:relative;top:auto;left:auto;rotate:var(--tilt)}
+  .st-peace{order:-1}
 }
 @media (max-width:860px){
-  .guide{grid-template-columns:minmax(0,1fr)}
+  .guide{grid-template-columns:repeat(2,minmax(0,1fr))}
   .step--wide{grid-template-columns:minmax(0,1fr)}
   .fx-card--dashed{grid-template-columns:minmax(0,1fr)}
   .fx-card--dashed .stage{margin-bottom:18px}
-  .stickers{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:22px 18px;margin-top:44px}
-  .sticker{position:relative;top:auto;left:auto}
-  .st-peace{order:-1}
-  .st-led{display:flex}
 }
 @media (max-width:700px){
   body{font-size:18px}
@@ -589,6 +589,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
   .hero{padding-top:108px}
   .call{rotate:-.8deg;padding:8px 8px 4px;border-radius:20px;box-shadow:6px 6px 0 var(--ink)}
   .call__bar{font-size:13px;gap:8px}
+  .call__title{white-space:normal;line-height:1.3}
   .grid{gap:6px}
   .tile,.tile__screen{border-radius:10px}
   .tag{font-size:11px;left:5px;bottom:5px;padding:2px 6px 2px 4px;gap:3px}
@@ -609,6 +610,26 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
 }
 @media (max-width:440px){
   .nav a:first-child{display:none}
+}
+@media (max-width:560px){
+  .guide{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:480px){
+  .tag__x{display:none}
+}
+@media (max-width:380px){
+  .nav a:nth-child(2){display:none}
+}
+@media (pointer:coarse){
+  .brand,.nav a{min-height:44px;display:flex;align-items:center}
+  .styles span{min-height:44px;display:inline-flex;align-items:center}
+  .sticker{touch-action:pan-y}
+}
+@media (hover:none){
+  .only-hover{display:none}
+}
+@media (hover:hover){
+  .only-touch{display:none}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -747,7 +768,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
           </svg>
           <span>moi en réunion (photo d'archive)</span>
         </button>
-        <button class="sticker st-freeze" type="button" style="--tilt:9deg;--sp:-6" aria-label="T'as figé ? Survole-moi pour figer la page"><span class="emo" aria-hidden="true">❄️</span>t'as figé ?</button>
+        <button class="sticker st-freeze" type="button" style="--tilt:9deg;--sp:-6" aria-label="T'as figé ? Touche-moi pour figer la page"><span class="emo" aria-hidden="true">❄️</span>t'as figé ?</button>
         <button class="sticker st-stamp" type="button" style="--tilt:-9deg;--sp:3">Réunion qui aurait pu<br>être un mail</button>
         <button class="sticker st-mute" type="button" style="--tilt:3deg;--sp:4" aria-live="polite"><span class="emo" aria-hidden="true">🔇</span> Vous êtes en sourdine</button>
         <button class="sticker st-led" type="button" style="--tilt:-4deg;--sp:-3" aria-live="polite"><i aria-hidden="true"></i><span>ta caméra est allumée</span></button>
@@ -822,7 +843,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
               <p class="mutep" aria-hidden="true">🔇 Vous êtes en sourdine</p>
               <span class="hand-badge" aria-hidden="true">✋</span>
               <div class="bubble" aria-live="polite"></div>
-              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg><span>Toi (caméra VisioEffect)</span></figcaption>
+              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg><span>Toi<i class="tag__x"> (caméra VisioEffect)</i></span></figcaption>
             </figure>
 
             <figure class="tile" id="gerard">
@@ -854,19 +875,19 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
                 </svg>
               </div>
               <div class="bubble" aria-live="polite"></div>
-              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Gérard (compta)</span></figcaption>
+              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Gérard<i class="tag__x"> (compta)</i></span></figcaption>
             </figure>
 
             <figure class="tile" id="sandrine">
               <div class="tile__screen"><div class="sandrine"><span aria-hidden="true">S</span></div></div>
               <div class="bubble" aria-live="polite"></div>
-              <figcaption class="tag tag--muted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg><span>Sandrine (caméra coupée)</span></figcaption>
+              <figcaption class="tag tag--muted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg><span>Sandrine<i class="tag__x"> (caméra coupée)</i></span></figcaption>
             </figure>
 
             <figure class="tile" id="cat">
               <div class="tile__screen"><div class="cat"><span role="img" aria-label="Un chat">🐈</span></div></div>
               <div class="bubble" aria-live="polite"></div>
-              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Le chat de Gérard</span></figcaption>
+              <figcaption class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Le chat<i class="tag__x"> de Gérard</i></span></figcaption>
             </figure>
           </div>
 
@@ -986,7 +1007,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
     <section class="section" id="effets">
       <div class="wrap">
         <h2 class="h2">Les effets</h2>
-        <p class="sub">Six façons de quitter une réunion sans la quitter. Chaque effet a son geste par défaut, et tu peux le changer dans l'app. Passe la souris sur une carte pour voir.</p>
+        <p class="sub">Six façons de quitter une réunion sans la quitter. Chaque effet a son geste par défaut, et tu peux le changer dans l'app. <span class="only-hover">Passe la souris sur une carte pour voir.</span></p>
         <ul class="cards">
           <li class="fx-card" data-trail="tp">
             <div class="stage s-tp" aria-hidden="true"><span class="beam"></span><span class="mini"></span><span class="bits"></span></div>
@@ -1111,7 +1132,7 @@ body.freeze #page{filter:saturate(.3) contrast(1.08)}
         <p class="hint">Psst : tape <kbd>pouf</kbd> au clavier.</p>
         <p class="foot__line">Fait pour les réunions qui auraient pu être un mail. Gratuit, et le code est sur <a class="js-repo" href="https://github.com/ton-compte/VisioEffect">GitHub</a>.</p>
       </div>
-      <button class="hole" id="hole" type="button" aria-label="Un petit trou noir. Ne pas cliquer, il avale la page."><i></i><b aria-hidden="true">ne pas survoler</b></button>
+      <button class="hole" id="hole" type="button" aria-label="Un petit trou noir. Ne pas cliquer, il avale la page."><i></i><b aria-hidden="true"><span class="only-hover">ne pas survoler</span><span class="only-touch">ne pas toucher</span></b></button>
     </div>
   </footer>
 </div>
@@ -1148,6 +1169,16 @@ $$('.ticker__track').forEach(t => { const c = t.firstElementChild.cloneNode(true
 
 /* toasts */
 const toasts = $('#toasts');
+// overlays step aside while the CTA or the install command sits under them
+const keep = [...$$('.cta, .term')], overlays = [toasts, $('#netbar')];
+function dodge() {
+  for (const f of overlays) {
+    const r = f.getBoundingClientRect();
+    f.classList.toggle('dodge', r.height > 0 && keep.some(k => { const q = k.getBoundingClientRect(); return q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right; }));
+  }
+}
+addEventListener('scroll', dodge, { passive: true });
+addEventListener('resize', dodge);
 function toast(msg, icon = '💬') {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -1156,6 +1187,7 @@ function toast(msg, icon = '💬') {
   el.lastChild.textContent = fr(msg);
   toasts.append(el);
   while (toasts.children.length > 3) toasts.firstChild.remove();
+  dodge();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 4000);
 }
 {
@@ -1285,7 +1317,7 @@ if (fine && !reduce) {
     if (e.pointerType !== 'mouse') return;
     cur.hist.push([e.timeStamp, e.clientX, e.clientY]); cur.b = e.buttons;
     if (cur.hist.length > 40) cur.hist.shift();
-    if (e.timeStamp - lt < 16) return;
+    if (e.timeStamp - lt < 16 || e.target.closest?.('.cta, .term')) return;
     const n = Math.min(4, Math.floor(Math.hypot(e.clientX - lx, e.clientY - ly) / 26));
     lt = e.timeStamp; lx = e.clientX; ly = e.clientY;
     if (!n && Math.random() < .5) return;
@@ -1294,7 +1326,7 @@ if (fine && !reduce) {
   }, { passive: true });
   const lagNext = () => setTimeout(() => {
     const at = cur.hist[cur.hist.length - 1];
-    if (at && performance.now() - at[0] < 1500 && !cur.b && !document.hidden) {
+    if (at && performance.now() - at[0] < 1500 && !cur.b && !document.hidden && !document.elementFromPoint(at[1], at[2])?.closest('.cta, .term')) {
       cur.until = performance.now() + 700; tstart();
       document.documentElement.classList.add('nocursor');
       setTimeout(() => document.documentElement.classList.remove('nocursor'), 700);
