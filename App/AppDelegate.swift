@@ -135,7 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             entry.view = row
             menu.addItem(entry)
         }
-        let ready = engine.slots.indices.filter { engine.slots[$0].enabled }
+        // only while the webcam runs: clicked with the webcam off, the effect would go off at the start of the next call
+        let running = [.live, .preview].contains(engine.status)
+        let ready = engine.slots.indices.filter { running && engine.slots[$0].enabled }
         if !ready.isEmpty {
             menu.addItem(.separator())
             let title = NSMenuItem(title: "Lancer maintenant, sans geste", action: nil, keyEquivalent: "")
