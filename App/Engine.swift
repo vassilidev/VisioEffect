@@ -110,6 +110,17 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
     }
 
+    /// Stops calibrating the décor or the gestures. Gestures already shown are kept.
+    func stopCalibrating() {
+        video.async {
+            self.plate?.cancel()
+            guard !self.lessons.isEmpty else { return }
+            self.saveLessons()
+            self.publishedLesson = nil
+            DispatchQueue.main.async { self.lesson = nil }
+        }
+    }
+
     /// One gesture, one effect: taking a gesture frees it from the effect that had it.
     func assign(_ gesture: Gesture, to slot: EffectSlot) {
         if gesture != .none {
@@ -376,13 +387,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             }
             lessonStep += 1
             lessonStart = nil
-            if lessonStep == lessons.count {
-                // gestures not shown this time (their effect was off) keep what was learned before
-                GestureMemory.shared.save(GestureMemory.shared.examples.merging(learned.filter { $0.value.count >= 5 }) { $1 })
-                lessons = []
-                let learned = !GestureMemory.shared.isEmpty
-                DispatchQueue.main.async { self.gesturesLearned = learned }
-            }
+            if lessonStep == lessons.count { saveLessons() }
         }
         let now = lessons.isEmpty ? nil : Lesson(gesture: gesture, step: min(lessonStep, lessons.count - 1) + 1, steps: lessons.count,
                                                  left: Int(max(0, Engine.ready - elapsed).rounded(.up)),
@@ -392,6 +397,14 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             publishedLesson = now
             DispatchQueue.main.async { self.lesson = now }
         }
+    }
+
+    private func saveLessons() {
+        // gestures not shown this time (their effect was off, or calibration was stopped) keep what was learned before
+        GestureMemory.shared.save(GestureMemory.shared.examples.merging(learned.filter { $0.value.count >= 5 }) { $1 })
+        lessons = []
+        let learned = !GestureMemory.shared.isEmpty
+        DispatchQueue.main.async { self.gesturesLearned = learned }
     }
 
     private func fire(_ slot: EffectSlot, _ ctx: FrameContext) {
@@ -417,10 +430,11 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let now = (plate.calibrating, plate.capturing)
         guard now != published else { return }
         published = now
+        let ready = plate.base != nil
         DispatchQueue.main.async {
             self.calibrating = now.0
             self.capturing = now.1
-            if !now.0 { self.decorReady = true }
+            self.decorReady = ready
         }
     }
 

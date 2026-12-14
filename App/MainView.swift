@@ -61,7 +61,7 @@ struct PopButton: ButtonStyle {
 }
 
 /// Pink with dots, like the website.
-private struct Dots: View {
+struct Dots: View {
     var body: some View {
         SwiftUI.Canvas { context, size in
             for x in stride(from: 11.0, to: size.width, by: 22) {
@@ -77,8 +77,13 @@ private struct Dots: View {
 struct MainView: View {
     @ObservedObject var engine: Engine
     @ObservedObject var updater: Updater
+    @AppStorage("onboarded") private var onboarded = false
 
     var body: some View {
+        if onboarded { main } else { Onboarding(engine: engine) { onboarded = true } }
+    }
+
+    private var main: some View {
         VStack(alignment: .leading, spacing: 20) {
             header
             if let version = updater.available { updateBox(version) }
@@ -91,21 +96,25 @@ struct MainView: View {
                     preview
                     if let decor { decorLine(decor) }
                     if let lesson = engine.lesson {
-                        lessonCard(lesson)
+                        LessonCard(lesson: lesson)
                     } else if engine.pilotLeft != nil {
                         pilotCard
                     } else {
                         controls
-                        if !firstStepsDone { firstSteps }
                     }
                     footer
                 }
                 .frame(width: 560)
+                Color.clear.frame(width: 440)
+            }
+            .overlay(alignment: .topTrailing) {   // as tall as the left column: the effects scroll
                 ScrollView {
                     effects.padding(.leading, 2).padding(.trailing, 16).padding(.vertical, 4)
                 }
                 .scrollIndicators(.never)
-                .frame(width: 440, height: 600)
+                .frame(width: 440)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
             }
         }
         .padding(24)
@@ -151,8 +160,10 @@ struct MainView: View {
         case .needsExtension:
             return ("Autorise la caméra VisioEffect : Réglages Système → Général → Ouverture et extensions → Extensions de caméra, puis active VisioEffect.",
                     "Ouvrir les Réglages", URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"))
+        case .extensionFailed where !Bundle.main.bundlePath.hasPrefix("/Applications/"):
+            return ("Cette copie de VisioEffect n’est pas dans le dossier Applications, la caméra ne peut donc pas s’installer. Glisse VisioEffect dans Applications et ouvre-la depuis là.", nil, nil)
         case .extensionFailed(let message):
-            return ("La caméra VisioEffect n’a pas pu s’installer (\(message)). VisioEffect doit être dans le dossier Applications.", nil, nil)
+            return ("La caméra VisioEffect n’a pas pu s’installer : \(message)", nil, nil)
         case .webcamDenied:
             return ("VisioEffect n’a pas accès à ta webcam.", "Autoriser l’accès",
                     URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"))
@@ -237,9 +248,15 @@ struct MainView: View {
                     .buttonStyle(PopButton(fill: Theme.paper, small: true))
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .trailing)
+            } else if engine.lesson != nil || engine.calibrating {
+                Button { engine.stopCalibrating() } label: { Label("Arrêter", systemImage: "xmark") }
+                    .buttonStyle(PopButton(fill: Theme.paper, small: true))
+                    .keyboardShortcut(.cancelAction)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if let lesson = engine.lesson {
-                pill(lesson.recording ? "● Garde la pose" : "Prépare-toi… \(lesson.left)", recording: lesson.recording)
+                Pill(text: lesson.recording ? "● Garde la pose" : "Prépare-toi… \(lesson.left)", recording: lesson.recording)
                 if lesson.recording {
                     GeometryReader { box in
                         Rectangle().fill(Theme.green).frame(width: box.size.width * lesson.progress, height: 6)
@@ -248,49 +265,15 @@ struct MainView: View {
                     }
                 }
             } else if let left = engine.pilotLeft {
-                pill("● Enregistrement · \(left) s", recording: true)
+                Pill(text: "● Enregistrement · \(left) s", recording: true)
             } else if engine.calibrating {
-                pill(engine.capturing ? "Ne bouge rien…" : "Sors du cadre quelques secondes", recording: false)
+                Pill(text: engine.capturing ? "Ne bouge rien…" : "Sors du cadre quelques secondes", recording: false)
             }
         }
         .frame(width: 560, height: 315)
         .background(Color.black)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .card(.black)
-    }
-
-    private func pill(_ text: String, recording: Bool) -> some View {
-        Text(text)
-            .font(.callout.weight(.bold))
-            .foregroundStyle(recording ? .white : Theme.ink)
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(recording ? Theme.red : Theme.yellow, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 2))
-            .padding(12)
-    }
-
-    /// Under the preview while a gesture is being calibrated: what to do, drawn.
-    private func lessonCard(_ lesson: Engine.Lesson) -> some View {
-        HStack(spacing: 16) {
-            Sketch(gesture: lesson.gesture, size: 120)
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Geste \(lesson.step) sur \(lesson.steps)").font(.callout.weight(.bold)).foregroundStyle(Theme.soft)
-                Text(lesson.gesture == .none ? "Maintenant, bouge normalement" : lesson.gesture.label)
-                    .font(Theme.display(26)).fontDesign(nil).foregroundStyle(Theme.blue).fixedSize(horizontal: false, vertical: true)
-                Text(lesson.gesture == .none
-                     ? "Gratte-toi le nez, touche ton visage, parle avec les mains : VisioEffect apprend ce qui n’est pas un geste."
-                     : "Fais ce geste comme tu le feras en visio, et garde-le jusqu’au bout de la barre verte.")
-                    .foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
-                Label(lesson.handSeen ? "Je vois ta main" : "Je ne vois pas ta main : lève-la bien dans le cadre",
-                      systemImage: lesson.handSeen ? "checkmark.circle.fill" : "hand.raised.slash")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(lesson.handSeen ? Color(hex: 0x12A150) : Theme.red)
-                    .opacity(lesson.gesture == .none ? 0 : 1)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private var pilotCard: some View {
@@ -324,49 +307,6 @@ struct MainView: View {
         }
     }
 
-    private var steps: [(text: String, done: Bool, action: (String, () -> Void)?)] {
-        [("Autorise la caméra VisioEffect", ![.needsExtension, .starting].contains(engine.status) && !isFailed,
-          ("Ouvrir les Réglages", { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!) })),
-         ("Sors du cadre pour que VisioEffect voie ton décor", engine.decorReady, ("Calibrer le décor", engine.calibrate)),
-         ("Montre tes gestes à VisioEffect, un par un", engine.gesturesLearned, ("Calibrer mes gestes", engine.learnGestures)),
-         ("Dans Meet, Zoom ou Teams, choisis la caméra « VisioEffect »", engine.usedInCall, nil),
-         ("Fais un geste… et pouf !", engine.firedOnce, nil)]
-    }
-
-    private var isFailed: Bool { if case .extensionFailed = engine.status { true } else { false } }
-    private var firstStepsDone: Bool { steps.allSatisfy(\.done) }
-
-    private var firstSteps: some View {
-        let current = steps.firstIndex { !$0.done }
-        return VStack(alignment: .leading, spacing: 10) {
-            Text("Premiers pas").font(Theme.display(24)).fontDesign(nil).foregroundStyle(Theme.blue)
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle().fill(step.done ? Theme.green : index == current ? Theme.yellow : Theme.paper)
-                        Circle().strokeBorder(Theme.ink, lineWidth: 2)
-                        if step.done {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .black))
-                        } else {
-                            Text("\(index + 1)").font(.system(size: 12, weight: .black, design: .rounded))
-                        }
-                    }
-                    .frame(width: 24, height: 24)
-                    Text(step.text)
-                        .fontWeight(index == current ? .bold : .medium)
-                        .strikethrough(step.done, color: Theme.soft)
-                        .foregroundStyle(step.done ? Theme.soft : Theme.ink)
-                    Spacer()
-                    if index == current, let action = step.action {
-                        Button(action.0, action: action.1).buttonStyle(PopButton(small: true))
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .card()
-    }
-
     private var effects: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Disparitions").font(Theme.display(30)).fontDesign(nil).foregroundStyle(Theme.blue).rotationEffect(.degrees(-1.5))
@@ -392,7 +332,6 @@ struct MainView: View {
                 }
                 Spacer()
                 Toggle("Lancer au démarrage", isOn: $engine.startsAtLogin)
-                Toggle("Mode debug", isOn: $engine.debug)
             }
             .font(.body.weight(.medium))
             Text("Ta webcam ne s’allume que pendant une visio qui utilise la caméra VisioEffect, ou quand tu allumes l’aperçu.")
@@ -402,6 +341,50 @@ struct MainView: View {
                 Text(engine.fingers).font(.footnote.monospaced())
             }
         }
+    }
+}
+
+struct Pill: View {
+    let text: String
+    var recording = false
+    var fill: Color?
+
+    var body: some View {
+        Text(text)
+            .font(.callout.weight(.bold))
+            .foregroundStyle(recording ? .white : Theme.ink)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(fill ?? (recording ? Theme.red : Theme.yellow), in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.ink, lineWidth: 2))
+            .padding(12)
+    }
+}
+
+/// Under the preview while a gesture is being calibrated: what to do, drawn.
+struct LessonCard: View {
+    let lesson: Engine.Lesson
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Sketch(gesture: lesson.gesture, size: 120)
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Geste \(lesson.step) sur \(lesson.steps)").font(.callout.weight(.bold)).foregroundStyle(Theme.soft)
+                Text(lesson.gesture == .none ? "Maintenant, bouge normalement" : lesson.gesture.label)
+                    .font(Theme.display(26)).fontDesign(nil).foregroundStyle(Theme.blue).fixedSize(horizontal: false, vertical: true)
+                Text(lesson.gesture == .none
+                     ? "Gratte-toi le nez, touche ton visage, parle avec les mains : VisioEffect apprend ce qui n’est pas un geste."
+                     : "Fais ce geste comme tu le feras en visio, et garde-le jusqu’au bout de la barre verte.")
+                    .foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                Label(lesson.handSeen ? "Je vois ta main" : "Je ne vois pas ta main : lève-la bien dans le cadre",
+                      systemImage: lesson.handSeen ? "checkmark.circle.fill" : "hand.raised.slash")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(lesson.handSeen ? Color(hex: 0x12A150) : Theme.red)
+                    .opacity(lesson.gesture == .none ? 0 : 1)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 }
 
@@ -474,7 +457,7 @@ private struct PilotRecorder: View {
     }
 }
 
-private struct PreviewView: NSViewRepresentable {
+struct PreviewView: NSViewRepresentable {
     let engine: Engine
 
     func makeNSView(context: Context) -> NSView {

@@ -62,6 +62,13 @@ final class Plate {
         capturing = false
     }
 
+    /// Stops waiting for an empty frame; without a décor yet, it is still shot the next time nobody is in frame.
+    func cancel() {
+        calibrating = false
+        count = 0
+        capturing = false
+    }
+
     /// The room as it looks now, with the current light, the part behind the person included.
     var current: CIImage? {
         guard let image = room ?? base else { return nil }
@@ -73,7 +80,7 @@ final class Plate {
     func update(frame: CIImage, coverage: Double, hole: CIImage?, handsSeen: Bool = false) {
         frames += 1
         let nobody = coverage < 0.005 && !handsSeen
-        if calibrating {
+        if calibrating || base == nil {
             capture(frame, nobody: nobody)
         } else if base != nil, coverage < 0.7 {
             if frames % 15 == 0 { align(frame, hole: hole) }
