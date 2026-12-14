@@ -3,7 +3,7 @@ import Foundation
 import SystemExtensions
 
 final class ExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate {
-    enum State { case unknown, installing, needsApproval, ready, failed(String) }
+    enum State { case unknown, installing, needsApproval, needsRestart, ready, failed(String) }
 
     var onChange: ((State) -> Void)?
     private(set) var state = State.unknown { didSet { onChange?(state) } }
@@ -33,7 +33,7 @@ final class ExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate {
     }
 
     func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
-        state = .ready
+        state = result == .willCompleteAfterReboot ? .needsRestart : .ready
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {

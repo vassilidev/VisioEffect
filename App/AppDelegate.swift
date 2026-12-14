@@ -38,9 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        // macOS waits for the user to allow the camera (first launch, some updates): show where, even at login
+        // macOS waits for the user (allow the camera, or restart after a camera update): show what to do, even at login
         approval = engine.$status.removeDuplicates().sink { [weak self] status in
-            if status == .needsExtension { DispatchQueue.main.async { self?.showWindow() } }
+            if [.needsExtension, .needsRestart].contains(status) { DispatchQueue.main.async { self?.showWindow() } }
         }
         engine.begin()
         updater.start()
@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             case .preview: return "Aperçu ouvert"
             case .idle: return "En veille · webcam éteinte"
             case .starting: return "Démarrage…"
+            case .needsRestart: return "Redémarre ton Mac pour finir la mise à jour"
             default: return "Action requise : ouvre VisioEffect"
             }
         }()
