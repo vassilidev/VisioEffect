@@ -115,10 +115,16 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
     }
 
-    /// Stops calibrating the décor or the gestures. Gestures already shown are kept.
+    /// Stops calibrating the décor or the gestures, and recording the autopilot. Gestures already shown are kept.
+    /// The window shows it at once, even with the webcam off.
     func stopCalibrating() {
         video.async {
-            self.plate?.cancel()
+            self.pilot?.cancelRecording()
+            self.publishPilot()
+            if let plate = self.plate {
+                plate.cancel()
+                self.publishCalibration(plate)
+            }
             guard !self.lessons.isEmpty else { return }
             self.saveLessons()
             self.publishedLesson = nil
@@ -222,8 +228,8 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
 
     func calibrate() {
+        if !running { previewOpen = true }   // first: the décor to calibrate is loaded when the webcam starts
         video.async { self.plate?.calibrate() }
-        if !running { previewOpen = true }
     }
 
     // MARK: control (main thread)
@@ -367,13 +373,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         // the camera turns (mirror, upside down) last, so what effects drew at the hands turns with the picture
         let turn = slots.filter(\.isOn).compactMap { $0.effect.turn(size) }.reduce(CGAffineTransform.identity) { $0.concatenating($1) }
         image = canvas.composite(over: image).transformed(by: turn)
-        if let pilot {
-            let now = (left: pilot.recordingLeft.map { Int($0.rounded(.up)) }, ready: pilot.isReady)
-            if now != publishedPilot {
-                publishedPilot = now
-                DispatchQueue.main.async { (self.pilotLeft, self.pilotReady) = now }
-            }
-        }
+        publishPilot()
         renderer.render(image, to: out, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
         if frameCount % 30 == 0 { _ = sink.start() }   // the camera may have been approved since
         sink.send(out)
@@ -491,6 +491,14 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             self.decorProgress = now.2
             self.decorReady = ready
         }
+    }
+
+    private func publishPilot() {
+        guard let pilot else { return }
+        let now = (left: pilot.recordingLeft.map { Int($0.rounded(.up)) }, ready: pilot.isReady)
+        guard now != publishedPilot else { return }
+        publishedPilot = now
+        DispatchQueue.main.async { (self.pilotLeft, self.pilotReady) = now }
     }
 
     private func publishFingers(_ ctx: FrameContext) {

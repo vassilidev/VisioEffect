@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func windowWillClose(_ notification: Notification) {
+        engine.stopCalibrating()   // or it would go on in the next call, unseen: gestures learnt from the call, a recording cut short
         engine.previewOpen = false
         NSApp.setActivationPolicy(.accessory)
     }
