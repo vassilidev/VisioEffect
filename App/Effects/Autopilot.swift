@@ -189,7 +189,7 @@ final class Autopilot: Effect {
         var px = [Float](repeating: 0, count: w * h * 4)
         Effect.renderer.render(small, toBitmap: &px, rowBytes: w * 16, bounds: CGRect(x: small.extent.minX, y: small.extent.minY, width: CGFloat(w), height: CGFloat(h)),
                                format: .RGBAf, colorSpace: nil)
-        return stride(from: 0, to: px.count, by: 4).map { 0.3 * px[$0] + 0.59 * px[$0 + 1] + 0.11 * px[$0 + 2] }
+        return stride(from: 0, to: px.count, by: 4).map { i -> Float in 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2] }
     }
 
     /// A frame that looks like `thumb`, among the best few so it is not always the same one.
