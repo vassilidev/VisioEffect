@@ -282,21 +282,23 @@ final class Motion {
         }))
     }
 
-    /// A hand crossing a third of the frame sideways in half a second, about level. Followed back from its latest place
-    /// to the nearest hand of each earlier result.
+    /// One hand crossing almost half the frame sideways in under a second, about level. Followed back from its latest place
+    /// to the nearest hand of each earlier result; a fast hand is blurred and often missed, so results without a hand are skipped.
+    /// Not while both hands are up: a rolling fist would pass for a swipe.
     func swipe(_ ctx: FrameContext) -> CGPoint? {
-        let recent = samples.filter { ctx.t - $0.t < 0.6 }
-        guard let last = recent.last else { return nil }
+        let recent = samples.filter { ctx.t - $0.t < 0.8 }
+        guard let last = recent.last, !recent.contains(where: { $0.hands.count > 1 }) else { return nil }
         for end in last.hands {
             var path = [end.center]
             for sample in recent.dropLast().reversed() {
-                guard let near = sample.hands.map(\.center).min(by: { Gestures.distance($0, path[0]) < Gestures.distance($1, path[0]) }),
-                      Gestures.distance(near, path[0]) < ctx.size.width * 0.3 else { break }
+                guard let near = sample.hands.map(\.center).min(by: { Gestures.distance($0, path[0]) < Gestures.distance($1, path[0]) }) else { continue }
+                guard Gestures.distance(near, path[0]) < ctx.size.width * 0.4 else { break }
                 path.insert(near, at: 0)
             }
             let dx = end.center.x - path[0].x, dy = end.center.y - path[0].y
-            let steady = zip(path, path.dropFirst()).allSatisfy { ($1.x - $0.x) * dx >= -ctx.size.width * 0.02 }
-            if path.count >= 3, abs(dx) > ctx.size.width / 3, abs(dy) < 0.6 * abs(dx), steady {
+            // a few points of jitter backward are fine, as long as the hand mostly goes one way
+            let back = zip(path, path.dropFirst()).reduce(0) { $0 + max(0, -($1.1.x - $1.0.x) * (dx > 0 ? 1 : -1)) }
+            if path.count >= 3, abs(dx) > ctx.size.width * 0.45, abs(dy) < 0.6 * abs(dx), back < 0.25 * abs(dx) {
                 lastSwipe = dx > 0 ? 1 : -1
                 return end.center
             }
