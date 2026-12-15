@@ -121,7 +121,7 @@
 		F965541FA2379CB962257289 /* Placeholder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Placeholder.swift; sourceTree = "<group>"; };
 		F9E17B9A3EA554C7092A26B8 /* BagelFatOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagelFatOne-Regular.ttf"; sourceTree = "<group>"; };
 		FDA60D7E786EF7DF9683371C /* Vanish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vanish.swift; sourceTree = "<group>"; };
-		"TEMP_5D6807DF-69D7-4A91-B5B3-0EB1F2AE9433" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_90A9088E-D24D-4ABB-A23F-57F08888AA58" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -229,10 +229,10 @@
 			path = CameraExtension;
 			sourceTree = "<group>";
 		};
-		"TEMP_055DA1C7-49DD-4BEC-A79C-8FD077C644A2" /* VisioEffect */ = {
+		"TEMP_5E797C4C-7D9B-4C3C-AAE1-74A41C8A58A4" /* VisioEffect */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_5D6807DF-69D7-4A91-B5B3-0EB1F2AE9433" /* Config.xcconfig */,
+				"TEMP_90A9088E-D24D-4ABB-A23F-57F08888AA58" /* Config.xcconfig */,
 			);
 			path = VisioEffect;
 			sourceTree = "<group>";
@@ -515,7 +515,7 @@
 		};
 		C5D3CE4209FE0C7BB41ED0F8 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_5D6807DF-69D7-4A91-B5B3-0EB1F2AE9433" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_90A9088E-D24D-4ABB-A23F-57F08888AA58" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -563,7 +563,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -576,7 +576,7 @@
 		};
 		ED3E5F6D1A4A53CE09E7E769 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_5D6807DF-69D7-4A91-B5B3-0EB1F2AE9433" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_90A9088E-D24D-4ABB-A23F-57F08888AA58" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -630,7 +630,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
