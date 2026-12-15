@@ -79,6 +79,7 @@ struct MainView: View {
     @ObservedObject var updater: Updater
     @AppStorage("onboarded") private var onboarded = false
     @AppStorage("sounds") private var sounds = true
+    @State private var offAirOpen = false
 
     var body: some View {
         if onboarded { main } else { Onboarding(engine: engine) { onboarded = true } }
@@ -89,6 +90,7 @@ struct MainView: View {
             header
             if let version = updater.available { updateBox(version) }
             if let problem = problem { problemBox(problem) }
+            if let card = engine.shownCard { offAirBox(card) }
             if engine.reactionsOn {
                 problemBox(("Les Réactions de macOS sont activées : certains gestes lancent des ballons ou des confettis dans ta vidéo. Désactive-les dans le Centre de contrôle → Effets vidéo.", nil, nil))
             }
@@ -141,6 +143,7 @@ struct MainView: View {
     private var statusBadge: some View {
         let (text, color): (String, Color) = {
             switch engine.status {
+            case .live where engine.shownCard != nil: return ("En visio · hors antenne", Theme.red)
             case .live: return ("En visio · effets actifs", Theme.green)
             case .preview: return ("Aperçu", Theme.blue)
             case .idle: return ("En veille · webcam éteinte", Theme.soft)
@@ -188,6 +191,19 @@ struct MainView: View {
         }
         .padding(14)
         .card(Theme.yellow)
+    }
+
+    private func offAirBox(_ card: Card) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "tv.fill").font(.title2)
+            Text("Tu es hors antenne : l’appel voit « \(card.title) » à la place de ton image.")
+                .font(.body.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Button("Revenir à l’antenne") { engine.goOffAir(nil) }.buttonStyle(PopButton(fill: Theme.paper))
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .card(Theme.red)
     }
 
     private func updateBox(_ version: String) -> some View {
@@ -302,6 +318,10 @@ struct MainView: View {
             .buttonStyle(PopButton(fill: Theme.paper))
             .help("À refaire si tu déplaces ta caméra ou si la pièce change.")
             Spacer()
+            Button { offAirOpen = true } label: { Label("Régie", systemImage: "tv.fill") }
+                .buttonStyle(PopButton(fill: Theme.paper))
+                .help("Affiche un écran à la place de ton image.")
+                .popover(isPresented: $offAirOpen, arrowEdge: .trailing) { OffAirPanel(engine: engine, slot: engine.offAirSlot) }
         }
     }
 
@@ -312,7 +332,7 @@ struct MainView: View {
                 .font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
             ForEach(engine.slots.filter { $0.effect is Vanish }) { EffectRow(slot: $0, engine: engine) }
             Text("Effets").font(Theme.display(30)).fontDesign(nil).foregroundStyle(Theme.blue).rotationEffect(.degrees(-1.5)).padding(.top, 12)
-            ForEach(engine.slots.filter { !($0.effect is Vanish) }) { EffectRow(slot: $0, engine: engine) }
+            ForEach(engine.slots.filter { !($0.effect is Vanish || $0.effect is OffAir) }) { EffectRow(slot: $0, engine: engine) }
         }
     }
 
@@ -430,22 +450,30 @@ private struct EffectRow: View {
                     slot.test()
                 }.buttonStyle(PopButton(small: true)).disabled(!slot.enabled)
             }
-            HStack(spacing: 12) {
-                Sketch(gesture: slot.gesture, size: 76)
-                Picker("Geste", selection: Binding(get: { slot.gesture }, set: { engine.assign($0, to: slot) })) {
-                    ForEach(Gesture.allCases) { Text($0.label).tag($0) }
-                }
-                .labelsHidden()
-                if slot.gesture.isMine {
-                    Button("Refaire") { engine.learnGestures(only: slot.gesture) }.buttonStyle(PopButton(small: true))
-                }
-            }
-            .disabled(!slot.enabled)
+            GesturePicker(slot: slot, engine: engine).disabled(!slot.enabled)
             if slot.effect is Autopilot { PilotRecorder(engine: engine, enabled: slot.enabled) }
         }
         .padding(14)
         .opacity(slot.enabled ? 1 : 0.6)
         .card(radius: 12, shadow: slot.enabled ? 4 : 2)
+    }
+}
+
+struct GesturePicker: View {
+    @ObservedObject var slot: EffectSlot
+    let engine: Engine
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Sketch(gesture: slot.gesture, size: 76)
+            Picker("Geste", selection: Binding(get: { slot.gesture }, set: { engine.assign($0, to: slot) })) {
+                ForEach(Gesture.allCases) { Text($0.label).tag($0) }
+            }
+            .labelsHidden()
+            if slot.gesture.isMine {
+                Button("Refaire") { engine.learnGestures(only: slot.gesture) }.buttonStyle(PopButton(small: true))
+            }
+        }
     }
 }
 

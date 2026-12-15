@@ -1,25 +1,45 @@
-// What the call sees while the app sends nothing: a TV test card with a joke, never the app's name.
+// The off-air screens: a TV test card with a joke, never the app's name.
+// The camera shows one while the app sends nothing; the app (which also compiles this file) shows them on demand.
 // A few frames, the emoji bouncing from one to the next.
 import CoreGraphics
 import CoreText
 import Foundation
 
-enum Placeholder {
-    static let jokes: [(emoji: String, title: String, line: String)] = [
-        ("☕", "Pause café", "Je reviens dans deux minutes"),
-        ("😴", "Caméra en sieste", "On évite de la réveiller"),
-        ("🕊️", "Image en route", "Elle arrive par pigeon voyageur"),
-        ("💄", "Ça arrive !", "Ma caméra se refait une beauté"),
-        ("🛠️", "Petit souci technique", "Un stagiaire est sur le coup"),
+struct Card: Codable, Equatable, Identifiable {
+    var id: Int
+    var emoji, title, line: String
+
+    static let defaults = [
+        Card(id: 0, emoji: "☕", title: "Pause café", line: "Je reviens dans deux minutes"),
+        Card(id: 1, emoji: "😴", title: "Caméra en sieste", line: "On évite de la réveiller"),
+        Card(id: 2, emoji: "🕊️", title: "Image en route", line: "Elle arrive par pigeon voyageur"),
+        Card(id: 3, emoji: "💄", title: "Ça arrive !", line: "Ma caméra se refait une beauté"),
+        Card(id: 4, emoji: "🛠️", title: "Petit souci technique", line: "Un stagiaire est sur le coup"),
     ]
+
+    static func encode(_ cards: [Card]) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return (try? encoder.encode(cards)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
+
+    /// nil unless it holds at least one card.
+    static func decode(_ text: String) -> [Card]? {
+        guard let cards = try? JSONDecoder().decode([Card].self, from: Data(text.utf8)), !cards.isEmpty else { return nil }
+        return cards
+    }
+}
+
+enum Placeholder {
     static let bounce: [CGFloat] = [0, 12, 18, 12]
+    static let beat = 0.15   // seconds per frame
 
     private static let ink = CGColor(red: 0.07, green: 0.07, blue: 0.17, alpha: 1)
     private static let paper = CGColor(red: 1, green: 0.99, blue: 0.97, alpha: 1)
     private static let blue = CGColor(red: 0.1, green: 0.1, blue: 0.72, alpha: 1)
     private static let yellow = CGColor(red: 1, green: 0.9, blue: 0.23, alpha: 1)
 
-    static func draw(_ ctx: CGContext, width: CGFloat, height: CGFloat, joke: (emoji: String, title: String, line: String), frame: Int) {
+    static func draw(_ ctx: CGContext, width: CGFloat, height: CGFloat, card joke: Card, frame: Int) {
         let bars: [(CGFloat, CGFloat, CGFloat)] = [(1, 0.99, 0.97), (1, 0.9, 0.23), (0.24, 0.84, 0.96), (0.18, 0.83, 0.48),
                                                    (1, 0.36, 0.64), (1, 0.29, 0.24), (0.1, 0.1, 0.72)]
         let low: [CGColor] = [blue, ink, CGColor(red: 1, green: 0.36, blue: 0.64, alpha: 1), ink,
@@ -50,10 +70,10 @@ enum Placeholder {
 
         let lift = bounce[frame % bounce.count]
         text(ctx, joke.emoji, font: CTFontCreateWithName("AppleColorEmoji" as CFString, 120, nil), color: ink,
-             at: CGPoint(x: card.midX, y: card.maxY - 150 + lift))
-        text(ctx, joke.title, font: title(64), color: blue, at: CGPoint(x: card.midX, y: card.minY + 104))
+             at: CGPoint(x: card.midX, y: card.maxY - 150 + lift), fit: card.width - 60)
+        text(ctx, joke.title, font: title(64), color: blue, at: CGPoint(x: card.midX, y: card.minY + 104), fit: card.width - 60)
         text(ctx, joke.line, font: CTFontCreateUIFontForLanguage(.emphasizedSystem, 30, nil)!, color: ink,
-             at: CGPoint(x: card.midX, y: card.minY + 50))
+             at: CGPoint(x: card.midX, y: card.minY + 50), fit: card.width - 60)
 
         // the sticker on the card's corner, a little crooked
         ctx.saveGState()
@@ -79,11 +99,16 @@ enum Placeholder {
         return CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil)!
     }
 
-    /// Centered on `at`, `at.y` being the baseline.
-    private static func text(_ ctx: CGContext, _ string: String, font: CTFont, color: CGColor, at: CGPoint) {
+    /// Centered on `at`, `at.y` being the baseline; smaller if it would be wider than `fit`.
+    private static func text(_ ctx: CGContext, _ string: String, font: CTFont, color: CGColor, at: CGPoint, fit: CGFloat = .infinity) {
         let attrs = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: color] as CFDictionary
         let line = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, string as CFString, attrs)!)
-        ctx.textPosition = CGPoint(x: at.x - CTLineGetTypographicBounds(line, nil, nil, nil) / 2, y: at.y)
+        let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+        if width > fit {
+            let smaller = CTFontCreateCopyWithAttributes(font, CTFontGetSize(font) * fit / width * 0.99, nil, nil)
+            return text(ctx, string, font: smaller, color: color, at: at)
+        }
+        ctx.textPosition = CGPoint(x: at.x - width / 2, y: at.y)
         CTLineDraw(line, ctx)
     }
 }

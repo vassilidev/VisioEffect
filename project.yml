@@ -17,7 +17,7 @@ targets:
   VisioEffect:
     type: application
     platform: macOS
-    sources: [App]
+    sources: [App, CameraExtension/Placeholder.swift]   # the off-air screens, drawn by both
     info:
       path: App/Info.plist
       properties:

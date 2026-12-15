@@ -85,6 +85,41 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     let slots = Effect.all.map(EffectSlot.init)
     private let pilot = Effect.all.compactMap { $0 as? Autopilot }.first
 
+    // MARK: off-air screens
+
+    private let offAir = Effect.all.compactMap { $0 as? OffAir }.first!
+    var offAirSlot: EffectSlot { slots.first { $0.effect is OffAir }! }
+    @Published private(set) var shownCard: Card?         // nil: on air
+    @Published var cards = Card.decode(UserDefaults.standard.string(forKey: "cards") ?? "") ?? Card.defaults {
+        didSet {
+            UserDefaults.standard.set(Card.encode(cards), forKey: "cards")
+            readyOffAir()
+        }
+    }
+    /// The screen picked in the window, which the gesture shows.
+    @Published var pickedCard = UserDefaults.standard.integer(forKey: "card") {
+        didSet {
+            UserDefaults.standard.set(pickedCard, forKey: "card")
+            readyOffAir()
+        }
+    }
+    private var givenCards = ""                          // the ones the camera has
+
+    var picked: Card { cards.first { $0.id == pickedCard } ?? cards[0] }
+
+    private func readyOffAir() {
+        let card = picked
+        video.async { self.offAir.ready = card }
+    }
+
+    /// Shows this screen instead of your picture, nil to come back. Kept between calls, so you can join one off air.
+    func goOffAir(_ card: Card?) {
+        video.async {
+            self.offAir.show(card, size: Engine.size)
+            self.publishOffAir()
+        }
+    }
+
     func recordAutopilot() {
         if !running { previewOpen = true }
         video.async { self.pilot?.record() }
@@ -173,6 +208,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var lessons: [Gesture] = [], lessonStep = 0, lessonStart: Double?, retried = Set<Gesture>()
     private var learned: [Gesture: [[Float]]] = [:]
     private var publishedLesson: Lesson?
+    private var publishedCard: Card?
     private var frameCount = 0
     private var previewLayer: AVSampleBufferDisplayLayer?
 
@@ -186,6 +222,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         output.setSampleBufferDelegate(self, queue: video)
         pool = Engine.makePool(Engine.size)
         previewPool = Engine.makePool(Engine.size)
+        readyOffAir()
         installer.onChange = { [weak self] state in
             self?.installState = state
             self?.tick()
@@ -246,6 +283,8 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             UserDefaults.standard.set(true, forKey: "usedInCall")
         }
         if Int(CACurrentMediaTime()) % 3 == 0 { refreshWebcams() }
+        let cards = Card.encode(cards)
+        if cards != givenCards, watcher.setCards(cards) { givenCards = cards }
         let want = previewOpen || CACurrentMediaTime() - lastWatched < 3   // a short grace: calls briefly reopen the camera
         if want, !running { startCapture() }
         if !want, running { stopCapture() }
@@ -382,15 +421,18 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let turn = slots.filter(\.isOn).compactMap { $0.effect.turn(size) }.reduce(CGAffineTransform.identity) { $0.concatenating($1) }
         image = canvas.composite(over: image).transformed(by: turn)
         publishPilot()
-        renderer.render(image, to: out, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
+        publishOffAir()
+        let card = offAir.picture(at: ctx.t)
+        renderer.render(card ?? image, to: out, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
         if frameCount % 30 == 0 { _ = sink.start() }   // the camera may have been approved since
         sink.send(out)
 
         if previewing, let layer = previewLayer, let shown = Engine.buffer(from: previewPool) {
-            // mirrored, like the self-view of a call
+            // mirrored, like the self-view of a call; an off-air screen is not, and gives way while you need to see yourself
             let view = debugOn || !lessons.isEmpty ? overlay(ctx).transformed(by: turn).composited(over: image) : image
             let mirrored = view.transformed(by: CGAffineTransform(scaleX: -1, y: 1).translatedBy(x: -size.width, y: 0))
-            renderer.render(mirrored, to: shown, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
+            let calibrating = !lessons.isEmpty || plate.calibrating || pilot?.recordingLeft != nil
+            renderer.render(calibrating ? mirrored : card ?? mirrored, to: shown, bounds: CGRect(origin: .zero, size: size), colorSpace: nil)
             Engine.enqueue(shown, on: layer)
         }
         frameCount += 1
@@ -398,8 +440,15 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     }
 
     private func detectGestures(_ ctx: FrameContext) {
-        for slot in slots where slot.isOn && (!Vanish.away || slot.effect is Vanish) {   // gone: only coming back works
+        for slot in slots where slot.isOn {
             let effect = slot.effect
+            if !(effect is OffAir) {
+                if offAir.shown != nil {   // only coming back works, and nothing waits for it to go off
+                    slot.pendingTrigger = false
+                    continue
+                }
+                if Vanish.away, !(effect is Vanish) { continue }   // gone: only coming back works
+            }
             effect.charge = 0
             effect.chargePoint = nil
             if slot.pendingTrigger {
@@ -507,6 +556,13 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         guard now != publishedPilot else { return }
         publishedPilot = now
         DispatchQueue.main.async { (self.pilotLeft, self.pilotReady) = now }
+    }
+
+    private func publishOffAir() {
+        let now = offAir.shown
+        guard now != publishedCard else { return }
+        publishedCard = now
+        DispatchQueue.main.async { self.shownCard = now }
     }
 
     private func publishFingers(_ ctx: FrameContext) {

@@ -3,7 +3,7 @@
 // While no frame arrives (app closed), callers get a placeholder.
 // The app pushes BGRA; calls get 4:2:0 YUV like a real webcam, the only format Mac Catalyst apps (WhatsApp) accept.
 // A custom device property ('watc') tells the app whether a call is reading the camera,
-// so the app only turns the real webcam on when needed.
+// so the app only turns the real webcam on when needed. Another one ('card') receives the user's off-air screens.
 import CoreGraphics
 import CoreMediaIO
 import CoreText
@@ -16,6 +16,7 @@ let width: Int32 = 1280, height: Int32 = 720, fps: Int32 = 30
 // at 30 fps or less, and those effects break the vanishing (in Chrome they even stall every frame). Frames still come at 30.
 let announcedFPS: Int32 = 60
 let watchingProperty = CMIOExtensionProperty(rawValue: "4cc_watc_glob_0000")
+let cardsProperty = CMIOExtensionProperty(rawValue: "4cc_card_glob_0000")
 
 final class CameraProvider: NSObject, CMIOExtensionProviderSource {
     private(set) var provider: CMIOExtensionProvider!
@@ -89,11 +90,10 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
         } catch {
             fatalError("VisioEffect camera: \(error)")
         }
-        let joke = Placeholder.jokes.randomElement()!
-        placeholders = Placeholder.bounce.indices.compactMap { makePlaceholder(joke, frame: $0).flatMap(toYUV) }
+        placeholders = makePlaceholders()
     }
 
-    var availableProperties: Set<CMIOExtensionProperty> { [.deviceTransportType, .deviceModel, watchingProperty] }
+    var availableProperties: Set<CMIOExtensionProperty> { [.deviceTransportType, .deviceModel, watchingProperty, cardsProperty] }
 
     func deviceProperties(forProperties properties: Set<CMIOExtensionProperty>) throws -> CMIOExtensionDeviceProperties {
         let props = CMIOExtensionDeviceProperties(dictionary: [:])
@@ -102,10 +102,20 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
         if properties.contains(watchingProperty) {
             props.setPropertyState(watchingState, forProperty: watchingProperty)
         }
+        if properties.contains(cardsProperty) {
+            props.setPropertyState(CMIOExtensionPropertyState<AnyObject>(value: cards as NSString), forProperty: cardsProperty)
+        }
         return props
     }
 
-    func setDeviceProperties(_ deviceProperties: CMIOExtensionDeviceProperties) throws {}
+    private var cards: String { UserDefaults.standard.string(forKey: "cards") ?? "" }
+
+    func setDeviceProperties(_ deviceProperties: CMIOExtensionDeviceProperties) throws {
+        guard let new = deviceProperties.propertiesDictionary[cardsProperty]?.value as? String, new != cards,
+              new.utf8.count < 100_000, Card.decode(new) != nil else { return }
+        UserDefaults.standard.set(new, forKey: "cards")
+        queue.async { [self] in placeholders = makePlaceholders() }
+    }
 
     // MARK: source: what calls read
 
@@ -141,7 +151,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
     private func sendPlaceholderIfIdle() {
         let now = mach_absolute_time()
         guard !placeholders.isEmpty, nanoseconds(now - lastFrame) > 500_000_000 else { return }
-        let placeholder = placeholders[Int(nanoseconds(now) / 150_000_000) % placeholders.count]
+        let placeholder = placeholders[Int(Double(nanoseconds(now)) / 1e9 / Placeholder.beat) % placeholders.count]
         // a fresh timestamp each time: Chrome drops frames that repeat the previous one's
         var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps),
                                         presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
@@ -211,7 +221,12 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
 
     // MARK: placeholder
 
-    private func makePlaceholder(_ joke: (emoji: String, title: String, line: String), frame: Int) -> CMSampleBuffer? {
+    private func makePlaceholders() -> [CMSampleBuffer] {
+        let card = (Card.decode(cards) ?? Card.defaults).randomElement()!
+        return Placeholder.bounce.indices.compactMap { makePlaceholder(card, frame: $0).flatMap(toYUV) }
+    }
+
+    private func makePlaceholder(_ card: Card, frame: Int) -> CMSampleBuffer? {
         var pixelBuffer: CVPixelBuffer?
         let attrs = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
         CVPixelBufferCreate(kCFAllocatorDefault, Int(width), Int(height), kCVPixelFormatType_32BGRA, attrs, &pixelBuffer)
@@ -221,7 +236,7 @@ final class CameraDevice: NSObject, CMIOExtensionDeviceSource {
                                bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
                                space: CGColorSpaceCreateDeviceRGB(),
                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
-            Placeholder.draw(ctx, width: CGFloat(width), height: CGFloat(height), joke: joke, frame: frame)
+            Placeholder.draw(ctx, width: CGFloat(width), height: CGFloat(height), card: card, frame: frame)
         }
         CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
         var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: fps), presentationTimeStamp: .zero, decodeTimeStamp: .invalid)

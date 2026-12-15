@@ -1,5 +1,5 @@
 // Talks to the "VisioEffect" camera extension through CoreMediaIO:
-// pushes frames into its sink stream and reads whether a call is watching.
+// pushes frames into its sink stream, reads whether a call is watching, hands over the off-air screens.
 import CoreMediaIO
 import CoreVideo
 import Foundation
@@ -22,6 +22,16 @@ final class VirtualCamera {
         guard CMIOObjectGetPropertyData(device, &address, 0, nil, size, &used, &value) == noErr,
               let string = value?.takeRetainedValue() else { return false }
         return (string as String) == "1"
+    }
+
+    /// The screens the camera shows while the app is closed. False if it could not take them (not installed, or an older one).
+    func setCards(_ cards: String) -> Bool {
+        guard findDevice() else { return false }
+        var address = address(fourCC("card"))
+        guard CMIOObjectHasProperty(device, &address) else { return false }
+        return withUnsafePointer(to: cards as CFString) {
+            CMIOObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<CFString>.size), $0) == noErr
+        }
     }
 
     func start() -> Bool {
