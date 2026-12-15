@@ -51,6 +51,7 @@ Dans ta visio, choisis la caméra **VisioEffect**, puis fais un geste.
 
 - Pour revenir après une disparition, refais n'importe quel geste de disparition.
 - Pour le pilote automatique, enregistre-toi avant l'appel avec le bouton « M'enregistrer » : regarde l'écran, hoche la tête, gratte-toi le nez, mais ne parle pas. Refais le geste pour reprendre la main.
+- Le bouton « Régie » affiche un écran (« Pause café », « Petit souci technique »…) à la place de ton image, quand tu veux. Les textes et les emojis sont à toi, et tu peux ajouter des écrans. Ça se lance aussi depuis la barre des menus, ou avec un geste à choisir. Quand l'app est fermée, l'appel voit un de ces écrans, au hasard.
 - Dans la fenêtre de l'app, chaque effet a son geste, au choix, dessiné à côté, et un bouton pour le tester. Si un geste a du mal à passer, refais « Calibrer mes gestes ». On y trouve aussi l'aperçu, le choix de la webcam, le mode debug et le lancement au démarrage du Mac.
 - Le décor se tient à jour tout seul : en continu partout où tu n'es pas, et en entier dès que tu sors du cadre. Si la partie derrière toi date un peu, l'app te le dit : sors du cadre 2 secondes avant de disparaître.
 - L'icône dans la barre des menus sert à activer ou couper les effets, à recalibrer le décor et à installer une mise à jour tout de suite.

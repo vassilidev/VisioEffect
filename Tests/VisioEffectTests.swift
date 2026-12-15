@@ -413,6 +413,30 @@ final class EffectTests: XCTestCase {
         XCTAssertFalse(Vanish.away)
     }
 
+    func testOffAirScreenComesAndGoes() throws {
+        let (frame, observation, plate) = try scene()
+        let ctx = FrameContext(frame: frame, observation: observation, plate: plate, canvas: Canvas(size: size), t: 0, dt: 1 / 30)
+        let offAir = OffAir()
+        offAir.ready = Card(id: 7, emoji: "🦆", title: String(repeating: "Un titre bien trop long ", count: 8), line: "")
+        XCTAssertNil(offAir.picture(at: 0))
+        offAir.trigger(ctx)
+        XCTAssertEqual(offAir.shown?.id, 7)
+        let picture = try XCTUnwrap(offAir.picture(at: 1234.5))
+        XCTAssertEqual(picture.extent.size, size)
+        // the long title stays on the card: the bars beside it are plain
+        let top = mean(picture, in: CGRect(x: 190, y: 400, width: 40, height: 20)), title = mean(picture, in: CGRect(x: 190, y: 290, width: 40, height: 20))
+        XCTAssertLessThan(simd_length(top - title), 0.02)
+        offAir.trigger(ctx)
+        XCTAssertNil(offAir.picture(at: 0), "back on air")
+    }
+
+    func testOffAirScreensSurviveTheTripToTheCamera() {
+        let cards = [Card(id: 3, emoji: "🕊️", title: "« Là »", line: "")]
+        XCTAssertEqual(Card.decode(Card.encode(cards)), cards)
+        XCTAssertNil(Card.decode("[]"))
+        XCTAssertNil(Card.decode("n'importe quoi"))
+    }
+
     func testFreezeShowsAPictureFromBeforeTheGesture() throws {
         let (_, observation, plate) = try scene()
         let freeze = Freeze(), canvas = Canvas(size: size)

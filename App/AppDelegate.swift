@@ -105,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.removeAllItems()
         let status: String = {
             switch engine.status {
+            case .live where engine.shownCard != nil: return "En visio · hors antenne"
             case .live: return "En visio · effets actifs"
             case .preview: return "Aperçu ouvert"
             case .idle: return "En veille · webcam éteinte"
@@ -122,8 +123,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         menu.addItem(item("Ouvrir VisioEffect…", #selector(showWindow)))
         menu.addItem(.separator())
+        // even with the webcam off: the next call then starts off air
+        if let card = engine.shownCard {
+            menu.addItem(item("Revenir à l’antenne (écran « \(card.title) »)", #selector(goOnAir)))
+        } else {
+            let screens = NSMenu()
+            for card in engine.cards {
+                let launch = item("\(card.emoji)  \(card.title)", #selector(goOffAir(_:)))
+                launch.tag = card.id
+                screens.addItem(launch)
+            }
+            let entry = NSMenuItem(title: "Passer hors antenne", action: nil, keyEquivalent: "")
+            entry.submenu = screens
+            menu.addItem(entry)
+        }
+        menu.addItem(.separator())
         // checkboxes inside the items: clicking one leaves the menu open, to switch several effects in a row
-        for (index, slot) in engine.slots.enumerated() {
+        for (index, slot) in engine.slots.enumerated() where !(slot.effect is OffAir) {
             let box = NSButton(checkboxWithTitle: slot.effect.name, target: self, action: #selector(toggleEffect(_:)))
             box.state = slot.enabled ? .on : .off
             box.tag = index
@@ -136,8 +152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             menu.addItem(entry)
         }
         // only while the webcam runs: clicked with the webcam off, the effect would go off at the start of the next call
-        let running = [.live, .preview].contains(engine.status)
-        let ready = engine.slots.indices.filter { running && engine.slots[$0].enabled }
+        let running = [.live, .preview].contains(engine.status) && engine.shownCard == nil
+        let ready = engine.slots.indices.filter { running && engine.slots[$0].enabled && !(engine.slots[$0].effect is OffAir) }
         if !ready.isEmpty {
             menu.addItem(.separator())
             let title = NSMenuItem(title: "Lancer maintenant, sans geste", action: nil, keyEquivalent: "")
@@ -167,6 +183,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func launchEffect(_ sender: NSMenuItem) {
         engine.slots[sender.tag].test()
+    }
+
+    @objc private func goOffAir(_ sender: NSMenuItem) {
+        engine.goOffAir(engine.cards.first { $0.id == sender.tag })
+    }
+
+    @objc private func goOnAir() {
+        engine.goOffAir(nil)
     }
 
     @objc private func installUpdate() {

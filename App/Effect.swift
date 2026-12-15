@@ -5,7 +5,7 @@ import CoreImage
 
 class Effect {
     /// Every effect of the app, in menu and render order. Autopilot and Freeze replace the whole image: they stay last.
-    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze(), Flip(), Upside()]
+    static let all: [Effect] = Vanish.styles + [Surprise(), Aura(), Mudra(), FingerGun(), Autopilot(), Freeze(), Flip(), Upside(), OffAir()]
 
     /// For effects that need pixels on the CPU.
     static let renderer = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
