@@ -23,9 +23,12 @@ final class ExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate {
         OSSystemExtensionManager.shared.submitRequest(request)
     }
 
+    /// A replaced camera only runs after a restart. Its bundle version is a checksum of its code (install.sh):
+    /// the same one means nothing changed, whatever the app's version, so the camera in place stays.
     func request(_ request: OSSystemExtensionRequest, actionForReplacingExtension existing: OSSystemExtensionProperties,
                  withExtension ext: OSSystemExtensionProperties) -> OSSystemExtensionRequest.ReplacementAction {
-        .replace
+        existing.bundleVersion == ext.bundleVersion && existing.isEnabled && !existing.isAwaitingUserApproval && !existing.isUninstalling
+            ? .cancel : .replace
     }
 
     func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
@@ -37,6 +40,7 @@ final class ExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate {
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        state = .failed(error.localizedDescription)
+        let kept = (error as? OSSystemExtensionError)?.code == .requestCanceled   // the camera in place stays
+        state = kept ? .ready : .failed(error.localizedDescription)
     }
 }
